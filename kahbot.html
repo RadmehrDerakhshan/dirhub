@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>کهکشان‌ساز - بازی چندنفره</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #050510;
+    overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    color: #fff;
+    height: 100vh;
+    cursor: crosshair;
+  }
+  #gameCanvas { display: block; width: 100vw; height: 100vh; }
+  .hud {
+    position: fixed; top: 15px; right: 15px;
+    background: rgba(10, 10, 30, 0.75);
+    border: 1px solid #3a3a7a; border-radius: 14px;
+    padding: 12px 18px; backdrop-filter: blur(8px);
+    font-size: 14px; line-height: 1.9; pointer-events: none;
+    z-index: 10; box-shadow: 0 0 25px rgba(80, 80, 255, 0.25);
+  }
+  .hud b { color: #7df9ff; }
+  .hud .stage { color: #ffd93d; font-weight: bold; font-size: 16px; }
+  .hud .score { color: #ff6b9d; }
+  .hud .mass { color: #6bffb8; }
+  #leaderboard {
+    position: fixed; top: 15px; left: 15px;
+    background: rgba(10, 10, 30, 0.75);
+    border: 1px solid #3a3a7a; border-radius: 14px;
+    padding: 12px 18px; backdrop-filter: blur(8px);
+    font-size: 13px; z-index: 10; min-width: 180px;
+    box-shadow: 0 0 25px rgba(80, 80, 255, 0.25);
+  }
+  #leaderboard h3 { color: #7df9ff; margin-bottom: 8px; font-size: 14px; }
+  .lb-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .lb-row .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 6px; }
+  #minimap {
+    position: fixed; bottom: 15px; left: 15px;
+    width: 140px; height: 140px;
+    background: rgba(10, 10, 30, 0.7);
+    border: 1px solid #3a3a7a; border-radius: 50%;
+    z-index: 10; box-shadow: 0 0 25px rgba(80, 80, 255, 0.25);
+  }
+  #startScreen, #gameOver {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(20,10,50,0.92) 0%, rgba(2,2,10,0.97) 100%);
+    z-index: 100; text-align: center; padding: 20px;
+  }
+  #gameOver { display: none; }
+  h1 {
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    background: linear-gradient(90deg, #7df9ff, #ff6b9d, #ffd93d, #7df9ff);
+    background-size: 300% 100%; -webkit-background-clip: text; background-clip: text;
+    color: transparent; animation: shimmer 4s linear infinite; margin-bottom: 10px;
+    filter: drop-shadow(0 0 20px rgba(125,249,255,0.4));
+  }
+  @keyframes shimmer { to { background-position: 300% 0; } }
+  .subtitle { color: #9a9ac8; margin-bottom: 28px; max-width: 560px; line-height: 1.9; font-size: 15px; }
+  .rules { color: #b8b8e0; margin: 4px 0; font-size: 14px; }
+  .rules span { color: #ffd93d; }
+  #nameInput {
+    background: rgba(255,255,255,0.07); border: 2px solid #3a3a7a; border-radius: 12px;
+    padding: 13px 20px; color: #fff; font-size: 17px; text-align: center;
+    margin: 18px 0; width: min(320px, 80vw); outline: none;
+    transition: border-color .3s, box-shadow .3s; font-family: inherit;
+  }
+  #nameInput:focus { border-color: #7df9ff; box-shadow: 0 0 20px rgba(125,249,255,0.35); }
+  .btn {
+    background: linear-gradient(135deg, #4a4aff, #ff4a9a); border: none; border-radius: 14px;
+    padding: 15px 50px; color: #fff; font-size: 19px; font-weight: bold; cursor: pointer;
+    transition: transform .15s, box-shadow .3s; box-shadow: 0 0 30px rgba(120,80,255,0.5);
+    font-family: inherit;
+  }
+  .btn:hover { transform: scale(1.06); box-shadow: 0 0 45px rgba(160,100,255,0.8); }
+  .btn:active { transform: scale(0.97); }
+  #gameOver h1 { font-size: clamp(2rem, 5vw, 3rem); }
+  #finalStats { color: #9a9ac8; font-size: 16px; margin: 16px 0 26px; line-height: 2; }
+  #finalStats b { color: #ffd93d; }
+  .badge { display: inline-block; background: rgba(255,217,61,0.15); border: 1px solid #ffd93d; border-radius: 20px; padding: 4px 14px; color: #ffd93d; font-size: 13px; margin-top: 8px; }
+  .fps { position: fixed; bottom: 15px; right: 15px; color: #4a4a7a; font-size: 11px; z-index: 10; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="hud">
+  <div>مرحله: <span class="stage" id="stageName">شهاب‌سنگ</span></div>
+  <div>جرم: <span class="mass" id="massVal">10</span></div>
+  <div>امتیاز: <span class="score" id="scoreVal">0</span></div>
+  <div>حریف‌های زنده: <span id="aliveVal">0</span></div>
+</div>
+
+<div id="leaderboard">
+  <h3>🏆 رده‌بندی</h3>
+  <div id="lbList"></div>
+</div>
+
+<canvas id="minimap" width="140" height="140"></canvas>
+<div class="fps" id="fps"></div>
+
+<div id="startScreen">
+  <h1>کهکشان‌ساز</h1>
+  <p class="subtitle">از یک شهاب‌سنگ کوچک شروع کن، هر چیز کوچک‌تر از خودت را بخور تا بزرگ شوی، سیاره شو، ستاره شو و در نهایت کهکشان بساز!</p>
+  <p class="rules">⚠️ اگر به چیزی <span>بزرگ‌تر</span> از خودت برخورد کنی، می‌بازی!</p>
+  <p class="rules">🎮 حرکت با ماوس — چندنفره: چند تب باز کنید</p>
+  <input type="text" id="nameInput" placeholder="نام بازیکن..." maxlength="12" value="">
+  <button class="btn" id="startBtn">شروع بازی</button>
+  <div class="badge">مراحل: شهاب‌سنگ ← سیاره ← ستاره ← کهکشان</div>
+</div>
+
+<div id="gameOver">
+  <h1>بازی تمام شد!</h1>
+  <div id="finalStats"></div>
+  <button class="btn" id="restartBtn">دوباره بازی کن</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const minimap = document.getElementById('minimap');
+  const mctx = minimap.getContext('2d');
+
+  let W = window.innerWidth, H = window.innerHeight;
+  canvas.width = W; canvas.height = H;
+
+  const WORLD = 6000;
+  const CENTER = WORLD / 2;
+
+  const STAGES = [
+    { name: 'شهاب‌سنگ', min: 0,    color: '#8a8aa0', glow: '#a0a0c0' },
+    { name: 'سیارک',   min: 100,   color: '#b07a4a', glow: '#d09a6a' },
+    { name: 'سیاره',   min: 300,   color: '#4a9aff', glow: '#7ab8ff' },
+    { name: 'ستاره',   min: 950,  color: '#ffd93d', glow: '#ffe97a' },
+    { name: 'کهکشان',  min: 3000,  color: '#c06bff', glow: '#e0a0ff' }
+  ];
+
+  const PLAYER_COLORS = [
+    '#7df9ff', '#ff6b9d', '#6bffb8', '#ffd93d', '#c06bff',
+    '#ff9f4a', '#4affb0', '#ff4a6b', '#9a6bff', '#4ab0ff'
+  ];
+
+  let player = null;
+  let entities = [];
+  let bots = [];
+  let particles = [];
+  let camera = { x: 0, y: 0, zoom: 1 };
+  let mouse = { x: W / 2, y: H / 2 };
+  let running = false;
+  let paused = false;
+  let lastTime = 0;
+  let gameTime = 0;
+  let playerName = 'بازیکن';
+  let myColorIndex = 0;
+
+  const MULTIPLAYER_KEY = 'galaxy_builder_players';
+  const myId = 'p_' + Math.random().toString(36).slice(2, 10);
+
+  // ===== شناسه بصری منحصربه‌فرد برای هر موجودیت (شکل ظاهری) =====
+  // 0=سنگی 1=گاز 2=حلقه‌دار 3=ستاره‌ای 4=کهکشانی
+  function pickVisual(entity) {
+    if (entity.visual === undefined) {
+      entity.visual = (Math.random() * 5) | 0;
+    }
+    return entity.visual;
+  }
+
+  function publishState() {
+    if (!player) return;
+    try {
+      const data = JSON.parse(localStorage.getItem(MULTIPLAYER_KEY) || '{}');
+      data[myId] = {
+        name: player.name, x: player.x, y: player.y, r: player.r,
+        color: player.color, mass: player.mass, alive: player.alive,
+        stage: player.stage, visual: player.visual, t: Date.now()
+      };
+      localStorage.setItem(MULTIPLAYER_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function readOthers() {
+    try {
+      const data = JSON.parse(localStorage.getItem(MULTIPLAYER_KEY) || '{}');
+      const now = Date.now();
+      const others = [];
+      for (const id in data) {
+        if (id === myId) continue;
+        const d = data[id];
+        if (now - d.t > 4000 || !d.alive) continue;
+        others.push(d);
+      }
+      return others;
+    } catch (e) { return []; }
+  }
+
+  function cleanupOldPlayers() {
+    try {
+      const data = JSON.parse(localStorage.getItem(MULTIPLAYER_KEY) || '{}');
+      const now = Date.now();
+      let changed = false;
+      for (const id in data) {
+        if (now - data[id].t > 8000) { delete data[id]; changed = true; }
+      }
+      if (changed) localStorage.setItem(MULTIPLAYER_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+  setInterval(cleanupOldPlayers, 3000);
+
+  canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches.length) { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; e.preventDefault(); }
+  }, { passive: false });
+
+  window.addEventListener('resize', () => {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) paused = true; else paused = false;
+    lastTime = performance.now();
+  });
+
+  class Entity {
+    constructor(x, y, mass, color, name, isPlayer = false) {
+      this.x = x; this.y = y;
+      this.mass = mass; this.color = color; this.name = name;
+      this.isPlayer = isPlayer; this.alive = true;
+      this.vx = 0; this.vy = 0;
+      this.orbit = Math.random() * Math.PI * 2;
+      this.orbitSpeed = 0.0005 + Math.random() * 0.001;
+      this.wobble = Math.random() * 100;
+      this.visual = (Math.random() * 5) | 0;
+      this.spin = Math.random() * Math.PI * 2;
+      this.updateRadius();
+    }
+    get r() { return this.radius; }
+    updateRadius() {
+      this.radius = Math.sqrt(this.mass) * 3.2 + 4;
+      this.stage = 0;
+      for (let i = STAGES.length - 1; i >= 0; i--) {
+        if (this.mass >= STAGES[i].min) { this.stage = i; break; }
+      }
+    }
+    get stageInfo() { return STAGES[this.stage]; }
+    update(dt) {
+      if (!this.alive) return;
+      this.orbit += this.orbitSpeed * dt * 60;
+      this.wobble += 0.02;
+      this.spin += dt * 0.3;
+      this.x += this.vx * dt * 60;
+      this.y += this.vy * dt * 60;
+      this.vx *= 0.94; this.vy *= 0.94;
+      const margin = this.radius;
+      if (this.x < margin) { this.x = margin; this.vx = Math.abs(this.vx) * 0.5; }
+      if (this.x > WORLD - margin) { this.x = WORLD - margin; this.vx = -Math.abs(this.vx) * 0.5; }
+      if (this.y < margin) { this.y = margin; this.vy = Math.abs(this.vy) * 0.5; }
+      if (this.y > WORLD - margin) { this.y = WORLD - margin; this.vy = -Math.abs(this.vy) * 0.5; }
+      this.updateRadius();
+    }
+  }
+
+  function spawnAmbient() {
+    const types = [
+      { mass: 6,  count: 60 }, { mass: 14, count: 30 }, { mass: 28, count: 18 },
+      { mass: 55, count: 10 }, { mass: 100, count: 5 }, { mass: 220, count: 2 }, { mass: 420, count: 1 }
+    ];
+    types.forEach(t => {
+      for (let i = 0; i < t.count; i++) {
+        const x = Math.random() * (WORLD - 200) + 100;
+        const y = Math.random() * (WORLD - 200) + 100;
+        const hue = (Math.random() * 360) | 0;
+        const color = `hsl(${hue}, 70%, 60%)`;
+        const e = new Entity(x, y, t.mass * (0.7 + Math.random() * 0.6), color, '');
+        e.isStatic = true;
+        e.vx = (Math.random() - 0.5) * 1.5;
+        e.vy = (Math.random() - 0.5) * 1.5;
+        entities.push(e);
+      }
+    });
+  }
+
+  const BOT_NAMES = ['نوا', 'کیهان', 'اورانوس', 'زحل', 'مشتری', 'سیریوس', 'آندرومدا', 'نبیولا', 'کوازار', 'پولاریس', 'وگا', 'ریگل', 'آنتارس', 'دنب', 'شهاب'];
+  function spawnBots(count) {
+    for (let i = 0; i < count; i++) {
+      const mass = 8 + Math.random() * 20;
+      const x = Math.random() * (WORLD - 400) + 200;
+      const y = Math.random() * (WORLD - 400) + 200;
+      const color = PLAYER_COLORS[(Math.random() * PLAYER_COLORS.length) | 0];
+      const name = BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0] + ' ' + ((Math.random() * 90 + 10) | 0);
+      const b = new Entity(x, y, mass, color, name);
+      b.isBot = true; b.thinkTimer = 0; b.target = null;
+      bots.push(b); entities.push(b);
+    }
+  }
+
+  function startGame() {
+    const nameInput = document.getElementById('nameInput');
+    playerName = (nameInput.value.trim() || 'بازیکن').slice(0, 12);
+    myColorIndex = (Math.random() * PLAYER_COLORS.length) | 0;
+
+    entities = []; bots = []; particles = []; gameTime = 0;
+    spawnAmbient(); spawnBots(14);
+
+    const startX = CENTER + (Math.random() - 0.5) * 800;
+    const startY = CENTER + (Math.random() - 0.5) * 800;
+    player = new Entity(startX, startY, 10, PLAYER_COLORS[myColorIndex], playerName, true);
+    player.visual = 0; // بازیکن با ظاهر سنگی شروع می‌کند
+    player.alive = true; player.score = 0;
+
+    camera.x = player.x; camera.y = player.y; camera.zoom = 1;
+    mouse.x = W / 2; mouse.y = H / 2;
+
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('gameOver').style.display = 'none';
+    running = true; paused = false; lastTime = performance.now();
+
+    publishState();
+    requestAnimationFrame(loop);
+  }
+
+  function updateBots(dt) {
+    for (const bot of bots) {
+      if (!bot.alive) continue;
+      bot.thinkTimer -= dt;
+      if (bot.thinkTimer <= 0) {
+        bot.thinkTimer = 0.4 + Math.random() * 0.6;
+        let best = null, bestScore = -Infinity;
+        for (const e of entities) {
+          if (e === bot || !e.alive) continue;
+          const dx = e.x - bot.x, dy = e.y - bot.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist > 1400) continue;
+          if (e.mass < bot.mass * 0.92) {
+            const sc = (e.mass / bot.mass) * 1000 - dist * 0.5;
+            if (sc > bestScore) { bestScore = sc; best = e; }
+          } else if (e.mass > bot.mass * 1.1) {
+            if (dist < 320) {
+              const sc = dist * 2 - (e.mass / bot.mass) * 300;
+              if (sc > bestScore) { bestScore = sc; best = e; }
+            }
+          }
+        }
+        bot.target = best;
+      }
+      const t = bot.target;
+      if (t && t.alive) {
+        const dx = t.x - bot.x, dy = t.y - bot.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const flee = t.mass > bot.mass * 1.1;
+        const dir = flee ? -1 : 1;
+        const speed = flee ? 3.2 : 2.2;
+        bot.vx += (dx / dist) * dir * speed * 0.12;
+        bot.vy += (dy / dist) * dir * speed * 0.12;
+      } else {
+        bot.vx += (Math.random() - 0.5) * 0.25;
+        bot.vy += (Math.random() - 0.5) * 0.25;
+      }
+      const maxV = 5, sp = Math.hypot(bot.vx, bot.vy);
+      if (sp > maxV) { bot.vx = bot.vx / sp * maxV; bot.vy = bot.vy / sp * maxV; }
+    }
+  }
+
+  function handleCollisions(dt) {
+    if (player && player.alive) {
+      for (const e of entities) {
+        if (e === player || !e.alive) continue;
+        const dx = player.x - e.x, dy = player.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < (player.r + e.r) * 0.85) {
+          if (player.mass > e.mass * 1.08) {
+            player.mass += e.mass * 0.7; player.score += Math.round(e.mass);
+            e.alive = false; spawnEatParticles(e);
+          } else if (e.mass > player.mass * 1.08) {
+            player.alive = false; player.deathCause = e.name || STAGES[e.stage].name;
+            spawnEatParticles(player);
+          }
+        }
+      }
+    }
+    for (const bot of bots) {
+      if (!bot.alive) continue;
+      for (const e of entities) {
+        if (e === bot || !e.alive || (e.isBot && !e.alive)) continue;
+        const dx = bot.x - e.x, dy = bot.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < (bot.r + e.r) * 0.85) {
+          if (bot.mass > e.mass * 1.08) { bot.mass += e.mass * 0.7; e.alive = false; spawnEatParticles(e); }
+          else if (e.mass > bot.mass * 1.08) { bot.alive = false; spawnEatParticles(bot); }
+        }
+      }
+    }
+    const others = readOthers();
+    for (const o of others) {
+      if (!player || !player.alive) break;
+      const oR = Math.sqrt(o.mass) * 3.2 + 4;
+      const dx = player.x - o.x, dy = player.y - o.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < (player.r + oR) * 0.85) {
+        if (player.mass > o.mass * 1.08) { player.mass += o.mass * 0.5; player.score += Math.round(o.mass * 0.5); }
+        else if (o.mass > player.mass * 1.08) { player.alive = false; player.deathCause = o.name; spawnEatParticles(player); }
+      }
+    }
+    entities = entities.filter(e => e.alive);
+  }
+
+  function spawnEatParticles(e) {
+    const n = Math.min(20, 6 + (e.mass / 8) | 0);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1 + Math.random() * 4;
+      particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 1 + Math.random() * 3, color: e.color, life: 1 });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (const p of particles) {
+      p.x += p.vx * dt * 60; p.y += p.vy * dt * 60;
+      p.vx *= 0.95; p.vy *= 0.95; p.life -= dt * 1.5;
+    }
+    particles = particles.filter(p => p.life > 0);
+  }
+
+  function drawStarfield() {
+    const gridSize = 300;
+    const startX = Math.floor((camera.x - W / camera.zoom) / gridSize) * gridSize;
+    const startY = Math.floor((camera.y - H / camera.zoom) / gridSize) * gridSize;
+    const endX = camera.x + W / camera.zoom;
+    const endY = camera.y + H / camera.zoom;
+    ctx.save();
+    ctx.fillStyle = '#050510';
+    ctx.fillRect(0, 0, W, H);
+    for (let x = startX; x < endX; x += gridSize) {
+      for (let y = startY; y < endY; y += gridSize) {
+        const seed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        const rnd = (seed % 1000) / 1000;
+        if (rnd > 0.6) {
+          const sx = x + ((seed % 280) - 140);
+          const sy = y + ((seed % 190) - 95);
+          const sr = 0.5 + (seed % 15) / 10;
+          ctx.globalAlpha = 0.15 + (seed % 40) / 100;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(80,80,180,0.08)'; ctx.lineWidth = 1;
+    const step = 200;
+    const startX = Math.floor((camera.x - W / camera.zoom) / step) * step;
+    const startY = Math.floor((camera.y - H / camera.zoom) / step) * step;
+    const endX = camera.x + W / camera.zoom, endY = camera.y + H / camera.zoom;
+    for (let x = startX; x < endX; x += step) { ctx.beginPath(); ctx.moveTo(x, startY); ctx.lineTo(x, endY); ctx.stroke(); }
+    for (let y = startY; y < endY; y += step) { ctx.beginPath(); ctx.moveTo(startX, y); ctx.lineTo(endX, y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(120,120,255,0.25)'; ctx.lineWidth = 4;
+    ctx.strokeRect(0, 0, WORLD, WORLD);
+    ctx.restore();
+  }
+
+  // ===== رسم شکل ظاهری بر اساس نوع و مرحله =====
+  function drawBodyShape(e, r, wobbleR) {
+    const stage = e.stageInfo;
+    const visual = pickVisual(e);
+
+    // درخشش کلی
+    const grad = ctx.createRadialGradient(e.x, e.y, r * 0.2, e.x, e.y, wobbleR * 2.2);
+    grad.addColorStop(0, e.color);
+    grad.addColorStop(0.4, hexToRgba(stage.glow, 0.35));
+    grad.addColorStop(1, hexToRgba(stage.glow, 0));
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(e.x, e.y, wobbleR * 2.2, 0, Math.PI * 2); ctx.fill();
+
+    // بدنه پایه
+    const bodyGrad = ctx.createRadialGradient(e.x - r * 0.3, e.y - r * 0.3, r * 0.1, e.x, e.y, wobbleR);
+    bodyGrad.addColorStop(0, lighten(e.color, 40));
+    bodyGrad.addColorStop(0.7, e.color);
+    bodyGrad.addColorStop(1, darken(e.color, 30));
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath(); ctx.arc(e.x, e.y, wobbleR, 0, Math.PI * 2); ctx.fill();
+
+    // بافت‌های ویژه بر اساس نوع بصری
+    ctx.save();
+    ctx.beginPath(); ctx.arc(e.x, e.y, wobbleR, 0, Math.PI * 2); ctx.clip();
+
+    if (visual === 0) {
+      // سنگی: لکه‌های تیره
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + e.spin;
+        const rad = r * (0.2 + (i % 3) * 0.15);
+        const cx = e.x + Math.cos(a) * r * 0.4;
+        const cy = e.y + Math.sin(a) * r * 0.4;
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath(); ctx.arc(cx, cy, rad * 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (visual === 1) {
+      // گازی: نوارهای افقی
+      for (let i = -3; i <= 3; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' 
