@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>نبرد تانک‌ها - دو نفره</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: #0a0e18; overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    color: #fff; height: 100vh; height: 100dvh;
+    width: 100vw; touch-action: none; user-select: none;
+  }
+  #gameCanvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+
+  .hud {
+    position: fixed; top: 10px; right: 10px;
+    background: rgba(10, 14, 24, 0.82); border: 1px solid #2a3a5a;
+    border-radius: 12px; padding: 8px 12px; backdrop-filter: blur(8px);
+    font-size: 12px; line-height: 1.7; pointer-events: none;
+    z-index: 10; box-shadow: 0 0 20px rgba(60, 120, 255, 0.25);
+  }
+  .hud .label { color: #7a8ab0; }
+  .hud .hp { color: #6bffb8; font-weight: bold; }
+  .hud .hp.low { color: #ff6b6b; }
+  #oppHud {
+    position: fixed; top: 10px; left: 10px;
+    background: rgba(10, 14, 24, 0.82); border: 1px solid #5a2a3a;
+    border-radius: 12px; padding: 8px 12px; backdrop-filter: blur(8px);
+    font-size: 12px; line-height: 1.7; pointer-events: none;
+    z-index: 10; box-shadow: 0 0 20px rgba(255, 80, 120, 0.25);
+    display: none;
+  }
+  #oppHud .name { color: #ff6b9d; font-weight: bold; }
+  #oppHud .hp { color: #6bffb8; font-weight: bold; }
+  #oppHud .hp.low { color: #ff6b6b; }
+  #connBadge {
+    position: fixed; bottom: 10px; right: 10px;
+    background: rgba(10,14,24,0.82); border: 1px solid #2a3a5a;
+    border-radius: 20px; padding: 6px 14px; font-size: 11px;
+    z-index: 10; display: none;
+  }
+  #connBadge.on { color: #6bffb8; border-color: #6bffb8; }
+  #connBadge.off { color: #ff6b6b; border-color: #ff6b6b; }
+
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(15,25,50,0.95) 0%, rgba(4,6,12,0.98) 100%);
+    z-index: 100; text-align: center; padding: 20px; overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+  h1 {
+    font-size: clamp(1.8rem, 8vw, 3rem);
+    background: linear-gradient(90deg, #6bffb8, #4a9aff, #ff6b9d, #6bffb8);
+    background-size: 300% 100%; -webkit-background-clip: text; background-clip: text;
+    color: transparent; animation: shimmer 4s linear infinite; margin-bottom: 8px;
+    filter: drop-shadow(0 0 20px rgba(100,200,255,0.4));
+  }
+  @keyframes shimmer { to { background-position: 300% 0; } }
+  .subtitle { color: #8a9ab8; margin-bottom: 18px; max-width: 400px; line-height: 1.8; font-size: 13px; }
+  .rules { color: #b8c0e0; margin: 3px 0; font-size: 12px; }
+  .rules span { color: #ffd93d; }
+  input {
+    background: rgba(255,255,255,0.07); border: 2px solid #2a3a5a; border-radius: 12px;
+    padding: 12px 18px; color: #fff; font-size: 16px; text-align: center;
+    margin: 8px 0; width: min(280px, 80vw); outline: none;
+    transition: border-color .3s, box-shadow .3s; font-family: inherit;
+    -webkit-appearance: none;
+  }
+  input:focus { border-color: #4a9aff; box-shadow: 0 0 20px rgba(74,154,255,0.35); }
+  .btn {
+    background: linear-gradient(135deg, #2a4aff, #ff4a9a); border: none; border-radius: 14px;
+    padding: 13px 36px; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer;
+    transition: transform .15s, box-shadow .3s; box-shadow: 0 0 30px rgba(80,100,255,0.5);
+    font-family: inherit; margin: 6px; -webkit-appearance: none;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary {
+    background: linear-gradient(135deg, #2a3a5a, #3a4a7a);
+    box-shadow: 0 0 20px rgba(60,80,180,0.4);
+  }
+  .btn.small { padding: 10px 24px; font-size: 14px; }
+  .badge { display: inline-block; background: rgba(255,217,61,0.15); border: 1px solid #ffd93d; border-radius: 20px; padding: 4px 14px; color: #ffd93d; font-size: 11px; margin-top: 10px; }
+  .roomCode {
+    font-size: 42px; font-weight: bold; letter-spacing: 8px;
+    color: #4a9aff; font-family: monospace;
+    text-shadow: 0 0 20px rgba(74,154,255,0.6);
+    margin: 12px 0; user-select: all;
+  }
+  .status { color: #8a9ab8; font-size: 13px; margin: 8px 0; min-height: 20px; }
+  .status.err { color: #ff6b6b; }
+  .status.ok { color: #6bffb8; }
+  #finalStats { color: #8a9ab8; font-size: 14px; margin: 14px 0 22px; line-height: 2; }
+  #finalStats b { color: #ffd93d; }
+  .flex-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="hud">
+  <div><span class="label">جان:</span> <span class="hp" id="myHp">100</span></div>
+  <div><span class="label">کشته:</span> <span id="myKills">0</span></div>
+</div>
+
+<div id="oppHud">
+  <div><span class="name" id="oppName">حریف</span></div>
+  <div><span class="label">جان:</span> <span class="hp" id="oppHp">100</span></div>
+</div>
+
+<div id="connBadge"></div>
+
+<!-- منوی ورود -->
+<div class="screen" id="menuScreen">
+  <h1>نبرد تانک‌ها</h1>
+  <p class="subtitle">با حریف آنلاین دوئل کن! حرکت با جوی‌استیک چپ، شلیک با دکمه راست. هر کی جان حریف رو صفر کنه می‌بره!</p>
+  <p class="rules">⚠️ پشت سنگ‌ها قایم شو و از گلوله‌ها فرار کن!</p>
+
+  <input type="text" id="nameInput" placeholder="نام تو..." maxlength="12" value="">
+  <div class="flex-row">
+    <button class="btn" id="createBtn">ساخت اتاق</button>
+    <button class="btn secondary" id="joinBtn">ورود به اتاق</button>
+  </div>
+
+  <div id="joinForm" class="hidden" style="margin-top: 12px;">
+    <input type="text" id="roomInput" placeholder="کد ۴ رقمی اتاق..." maxlength="4" inputmode="numeric">
+    <br>
+    <button class="btn small" id="doJoinBtn">اتصال</button>
+    <button class="btn small secondary" id="cancelJoinBtn">انصراف</button>
+  </div>
+
+  <div class="status" id="menuStatus"></div>
+  <div class="badge">حرکت • شلیک • تاکتیک</div>
+</div>
+
+<!-- صفحه انتظار میزبان -->
+<div class="screen hidden" id="hostScreen">
+  <h1>اتاق ساخته شد</h1>
+  <p class="subtitle">این کد را به دوستت بده:</p>
+  <div class="roomCode" id="roomCodeDisplay">----</div>
+  <div class="status" id="hostStatus">در انتظار اتصال دوستت...</div>
+  <button class="btn secondary small" id="cancelHostBtn">انصراف</button>
+</div>
+
+<!-- صفحه پایان بازی -->
+<div class="screen hidden" id="gameOver">
+  <h1 id="gameOverTitle">بازی تمام شد!</h1>
+  <div id="finalStats"></div>
+  <button class="btn" id="restartBtn">دوباره بازی کن</button>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W = window.innerWidth, H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+  const WORLD = 2400;
+  const CENTER = WORLD / 2;
+
+  const MAX_HP = 100;
+  const TANK_SPEED = 2.6;
+  const BULLET_SPEED = 9;
+  const BULLET_DAMAGE = 12;
+  const FIRE_COOLDOWN = 0.45; // ثانیه
+  const RESPAWN_DELAY = 2.0;
+
+  let player = null;
+  let remoteTank = null;
+  let remoteLastSeen = 0;
+  let obstacles = [];
+  let bullets = [];
+  let particles = [];
+  let camera = { x: 0, y: 0, zoom: 1 };
+  let shake = 0;
+  let running = false, paused = false;
+  let lastTime = 0, gameTime = 0;
+  let playerName = 'بازیکن';
+  let myColor = '#4a9aff';
+  let oppColor = '#ff6b9d';
+
+  // شبکه
+  let peer = null, conn = null;
+  let isHost = false, roomCode = '', myRole = null;
+  let gameStarted = false;
+
+  // کنترل
+  const joystick = { active: false, id: null, baseX: 0, baseY: 0, dx: 0, dy: 0 };
+  let firePressed = false;
+
+  // ===== PeerJS =====
+  const PEER_PREFIX = 'tankduel_v1_';
+
+  function initPeer(hostMode) {
+    isHost = hostMode;
+    const menuStatus = document.getElementById('menuStatus');
+    menuStatus.textContent = 'در حال اتصال به سرور...';
+    menuStatus.className = 'status';
+
+    if (hostMode) roomCode = String(1000 + Math.floor(Math.random() * 9000));
+
+    try {
+      peer = new Peer(hostMode ? PEER_PREFIX + roomCode : undefined, {
+        debug: 1,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' },
+            { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+          ]
+        }
+      });
+    } catch (e) {
+      menuStatus.textContent = 'خطا در اتصال: ' + e.message;
+      menuStatus.className = 'status err';
+      return;
+    }
+
+    peer.on('open', () => {
+      if (hostMode) {
+        myRole = 'host';
+        document.getElementById('menuScreen').classList.add('hidden');
+        document.getElementById('hostScreen').classList.remove('hidden');
+        document.getElementById('roomCodeDisplay').textContent = roomCode;
+        document.getElementById('hostStatus').textContent = 'در انتظار اتصال دوستت...';
+        document.getElementById('hostStatus').className = 'status';
+      } else {
+        myRole = 'guest';
+        menuStatus.textContent = 'آماده اتصال. کد اتاق را وارد کن.';
+        menuStatus.className = 'status ok';
+      }
+    });
+
+    peer.on('error', (err) => {
+      const msg = err.type === 'peer-unavailable'
+        ? 'اتاقی با این کد پیدا نشد. مطمئن شو میزبان آنلاین است.'
+        : 'خطا: ' + err.message;
+      if (hostMode) {
+        document.getElementById('hostStatus').textContent = msg;
+        document.getElementById('hostStatus').className = 'status err';
+      } else {
+        menuStatus.textContent = msg;
+        menuStatus.className = 'status err';
+      }
+    });
+
+    if (hostMode) {
+      peer.on('connection', (c) => {
+        if (conn) { try { c.close(); } catch (e) {} return; }
+        conn = c;
+        setupConnection();
+      });
+    }
+  }
+
+  function setupConnection() {
+    conn.on('open', () => {
+      const badge = document.getElementById('connBadge');
+      badge.style.display = 'block';
+      badge.textContent = '✅ متصل';
+      badge.className = 'on';
+      remoteLastSeen = Date.now();
+
+      if (isHost) {
+        document.getElementById('hostStatus').textContent = '✅ دوستت متصل شد! در حال شروع...';
+        document.getElementById('hostStatus').className = 'status ok';
+        setTimeout(() => {
+          conn.send({ type: 'start', name: playerName });
+          beginGame('host');
+        }, 600);
+      } else {
+        document.getElementById('menuStatus').textContent = '✅ متصل شد! در انتظار شروع...';
+        document.getElementById('menuStatus').className = 'status ok';
+      }
+    });
+
+    conn.on('data', (data) => {
+      if (!data || !data.type) return;
+      remoteLastSeen = Date.now();
+      if (data.type === 'start') {
+        if (myRole === 'guest' && !gameStarted) beginGame('guest');
+        if (data.name) {
+          if (remoteTank) remoteTank.name = data.name;
+          else remoteTank = { name: data.name };
+        }
+        if (conn && conn.open) conn.send({ type: 'hello', name: playerName });
+      } else if (data.type === 'hello') {
+        if (!remoteTank) remoteTank = {};
+        remoteTank.name = data.name;
+        updateOppHud();
+      } else if (data.type === 'state') {
+        if (!remoteTank) remoteTank = {};
+        remoteTank.x = data.x; remoteTank.y = data.y;
+        remoteTank.angle = data.angle;
+        remoteTank.turret = data.turret;
+        remoteTank.hp = data.hp;
+        remoteTank.alive = data.alive;
+        remoteTank.name = data.name;
+        remoteTank.color = data.color;
+        remoteTank.t = Date.now();
+        updateOppHud();
+      } else if (data.type === 'shoot') {
+        // گلوله حریف
+        spawnBullet(data.x, data.y, data.angle, data.ownerId || 'opp', oppColor);
+      } else if (data.type === 'hit') {
+        // حریف می‌گه به من خورد
+        if (player && player.alive) {
+          player.hp = Math.max(0, player.hp - BULLET_DAMAGE);
+          spawnHitParticles(player.x, player.y, oppColor);
+          shake = Math.max(shake, 6);
+          if (player.hp <= 0) {
+            player.alive = false;
+            player.deathTimer = RESPAWN_DELAY;
+            spawnExplosion(player.x, player.y, player.color);
+            shake = 15;
+          }
+        }
+      } else if (data.type === 'oppDied') {
+        // حریف مرد
+        if (remoteTank) remoteTank.alive = false;
+        if (player) player.kills = (player.kills || 0) + 1;
+      } else if (data.type === 'respawn') {
+        if (remoteTank) {
+          remoteTank.x = data.x; remoteTank.y = data.y;
+          remoteTank.hp = MAX_HP; remoteTank.alive = true;
+        }
+      }
+    });
+
+    conn.on('close', () => {
+      const badge = document.getElementById('connBadge');
+      badge.style.display = 'block';
+      badge.textContent = '❌ قطع شد';
+      badge.className = 'off';
+      if (running) endGame('حریف قطع شد');
+    });
+  }
+
+  function sendToPeer(data) {
+    if (conn && conn.open) {
+      try { conn.send(data); } catch (e) {}
+    }
+  }
+
+  function joinRoom(code) {
+    if (!peer) initPeer(false);
+    const doConnect = () => {
+      try {
+        conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        setupConnection();
+      } catch (e) {
+        document.getElementById('menuStatus').textContent = 'اتصال ممکن نشد: ' + e.message;
+        document.getElementById('menuStatus').className = 'status err';
+      }
+    };
+    if (peer && peer.open) doConnect();
+    else if (peer) peer.on('open', doConnect);
+    else { initPeer(false); peer.on('open', doConnect); }
+  }
+
+  // ===== Entities =====
+  class Tank {
+    constructor(x, y, color, name, isPlayer = false) {
+      this.x = x; this.y = y;
+      this.angle = 0;        // جهت بدنه
+      this.turret = 0;       // جهت برجک
+      this.color = color;
+      this.name = name;
+      this.isPlayer = isPlayer;
+      this.hp = MAX_HP;
+      this.alive = true;
+      this.radius = 22;
+      this.vx = 0; this.vy = 0;
+      this.fireCooldown = 0;
+      this.kills = 0;
+      this.deathTimer = 0;
+      this.hitFlash = 0;
+    }
+    update(dt) {
+      if (!this.alive) return;
+      this.x += this.vx * dt * 60;
+      this.y += this.vy * dt * 60;
+      this.vx *= 0.82; this.vy *= 0.82;
+      // برخورد با موانع
+      for (const o of obstacles) {
+        const dx = this.x - o.x, dy = this.y - o.y;
+        const d = Math.hypot(dx, dy);
+        const minD = this.radius + o.r;
+        if (d < minD) {
+          const push = minD - d;
+          const nx = dx / (d || 1), ny = dy / (d || 1);
+          this.x += nx * push; this.y += ny * push;
+        }
+      }
+      // مرز
+      const m = this.radius;
+      if (this.x < m) { this.x = m; this.vx = 0; }
+      if (this.x > WORLD - m) { this.x = WORLD - m; this.vx = 0; }
+      if (this.y < m) { this.y = m; this.vy = 0; }
+      if (this.y > WORLD - m) { this.y = WORLD - m; this.vy = 0; }
+      // cooldown
+      if (this.fireCooldown > 0) this.fireCooldown -= dt;
+      if (this.hitFlash > 0) this.hitFlash -= dt;
+    }
+  }
+
+  function spawnObstacles() {
+    obstacles = [];
+    const count = 14;
+    for (let i = 0; i < count; i++) {
+      let x, y, ok, tries = 0;
+      do {
+        x = 200 + Math.random() * (WORLD - 400);
+        y = 200 + Math.random() * (WORLD - 400);
+        // دور از مرکز (نقطه شروع)
+        ok = Math.hypot(x - CENTER, y - CENTER) > 250;
+        // دور از موانع قبلی
+        if (ok) {
+          for (const o of obstacles) {
+            if (Math.hypot(x - o.x, y - o.y) < 180) { ok = false; break; }
+          }
+        }
+        tries++;
+      } while (!ok && tries < 30);
+      const r = 35 + Math.random() * 35;
+      obstacles.push({ x, y, r });
+    }
+  }
+
+  function spawnBullet(x, y, angle, ownerId, color) {
+    bullets.push({
+      x, y,
+      vx: Math.cos(angle) * BULLET_SPEED,
+      vy: Math.sin(angle) * BULLET_SPEED,
+      angle, ownerId, color,
+      life: 2.5,
+      radius: 5
+    });
+  }
+
+  function spawnHitParticles(x, y, color) {
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1 + Math.random() * 4;
+      particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        r: 2 + Math.random() * 3, color: color || '#ffaa4a', life: 1
+      });
+    }
+  }
+
+  function spawnExplosion(x, y, color) {
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 2 + Math.random() * 6;
+      particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        r: 2 + Math.random() * 5, color: Math.random() < 0.5 ? color : '#ffdd44', life: 1.2
+      });
+    }
+  }
+
+  function beginGame(role) {
+    if (gameStarted) return;
+    gameStarted = true;
+
+    obstacles = []; bullets = []; particles = [];
+    spawnObstacles();
+
+    if (role === 'host') {
+      myColor = '#4a9aff'; oppColor = '#ff6b9d';
+      player = new Tank(CENTER - 500, CENTER, myColor, playerName, true);
+      player.angle = 0; player.turret = 0;
+    } else {
+      myColor = '#ff6b9d'; oppColor = '#4a9aff';
+      player = new Tank(CENTER + 500, CENTER, myColor, playerName, true);
+      player.angle = Math.PI; player.turret = Math.PI;
+    }
+
+    camera.x = player.x; camera.y = player.y; camera.zoom = 1;
+    joystick.active = false; joystick.id = null; joystick.dx = 0; joystick.dy = 0;
+    firePressed = false;
+
+    document.getElementById('menuScreen').classList.add('hidden');
+    document.getElementById('hostScreen').classList.add('hidden');
+    document.getElementById('gameOver').classList.add('hidden');
+    document.getElementById('oppHud').style.display = 'block';
+
+    running = true; paused = false; lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  // ===== به‌روزرسانی =====
+  function updatePlayer(dt) {
+    if (!player || !player.alive) return;
+    if (joystick.active) {
+      const dx = joystick.dx, dy = joystick.dy;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.15) {
+        const nx = dx / d, ny = dy / d;
+        player.vx += nx * TANK_SPEED * 0.5;
+        player.vy += ny * TANK_SPEED * 0.5;
+        // جهت بدنه به سمت حرکت
+        player.angle = Math.atan2(ny, nx);
+        // برجک هم به سمت حرکت (سریع‌تر)
+        let diff = player.angle - player.turret;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        player.turret += diff * Math.min(1, dt * 12);
+      }
+    }
+    // سرعت بیشینه
+    const maxV = TANK_SPEED;
+    const sp = Math.hypot(player.vx, player.vy);
+    if (sp > maxV) { player.vx = player.vx / sp * maxV; player.vy = player.vy / sp * maxV; }
+  }
+
+  function updateBullets(dt) {
+    for (const b of bullets) {
+      b.x += b.vx * dt * 60;
+      b.y += b.vy * dt * 60;
+      b.life -= dt;
+      // برخورد با موانع
+      for (const o of obstacles) {
+        if (Math.hypot(b.x - o.x, b.y - o.y) < o.r + b.radius) {
+          b.life = 0;
+          spawnHitParticles(b.x, b.y, '#ffaa4a');
+          break;
+        }
+      }
+      // برخورد با بازیکن (فقط گلوله‌های حریف)
+      if (b.ownerId !== 'me' && player && player.alive && Math.hypot(b.x - player.x, b.y - player.y) < player.radius + b.radius) {
+        b.life = 0;
+        // به حریف خبر بده که به ما خورد (حریف مسؤول اعمال دمیج است)
+        sendToPeer({ type: 'hit' });
+        spawnHitParticles(b.x, b.y, oppColor);
+        shake = Math.max(shake, 5);
+      }
+      // برخورد با حریف (گلوله‌های ما)
+      if (b.ownerId === 'me' && remoteTank && remoteTank.alive && remoteTank.x != null && Math.hypot(b.x - remoteTank.x, b.y - remoteTank.y) < (remoteTank.radius || 22) + b.radius) {
+        b.life = 0;
+        spawnHitParticles(b.x, b.y, myColor);
+      }
+    }
+    bullets = bullets.filter(b => b.life > 0);
+  }
+
+  function updateParticles(dt) {
+    for (const p of particles) {
+      p.x += p.vx * dt * 60;
+      p.y += p.vy * dt * 60;
+      p.vx *= 0.94; p.vy *= 0.94;
+      p.life -= dt * 1.6;
+    }
+    particles = particles.filter(p => p.life > 0);
+  }
+
+  function updateCamera(dt) {
+    if (!player) return;
+    const targetZoom = 0.85;
+    camera.zoom += (targetZoom - camera.zoom) * Math.min(1, dt * 3);
+    camera.x += (player.x - camera.x) * Math.min(1, dt * 6);
+    camera.y += (player.y - camera.y) * Math.min(1, dt * 6);
+  }
+
+  // ===== رندر =====
+  function drawGround() {
+    // زمین تیره
+    ctx.fillStyle = '#0a0e18';
+    ctx.fillRect(0, 0, W, H);
+    // شبکه
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
+
+    const step = 100;
+    const sx = Math.floor((camera.x - W / camera.zoom) / step) * step;
+    const sy = Math.floor((camera.y - H / camera.zoom) / step) * step;
+    const ex = camera.x + W / camera.zoom, ey = camera.y + H / camera.zoom;
+    ctx.strokeStyle = 'rgba(60, 100, 180, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = sx; x < ex; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, sy); ctx.lineTo(x, ey); ctx.stroke();
+    }
+    for (let y = sy; y < ey; y += step) {
+      ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(ex, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawObstacles() {
+    for (const o of obstacles) {
+      // سایه
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath(); ctx.arc(o.x + 4, o.y + 4, o.r, 0, Math.PI * 2); ctx.fill();
+      // بدنه سنگ
+      const g = ctx.createRadialGradient(o.x - o.r * 0.3, o.y - o.r * 0.3, o.r * 0.1, o.x, o.y, o.r);
+      g.addColorStop(0, '#5a6a7a');
+      g.addColorStop(0.7, '#3a4a5a');
+      g.addColorStop(1, '#1a2a3a');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+      // جزئیات
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      for (let i = 0; i < 4; i++) {
+        const a = i / 4 * Math.PI * 2 + o.r;
+        ctx.beginPath();
+        ctx.arc(o.x + Math.cos(a) * o.r * 0.4, o.y + Math.sin(a) * o.r * 0.4, o.r * 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // هایلایت
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      ctx.beginPath();
+      ctx.arc(o.x - o.r * 0.35, o.y - o.r * 0.35, o.r * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawTank(t, isMe) {
+    if (!t.alive) return;
+    const x = t.x, y = t.y;
+    const r = t.radius;
+    // سایه
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath(); ctx.ellipse(x + 3, y + 5, r * 1.1, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // بدنه تانک (چرخ‌ها + بدنه)
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t.angle);
+
+    // چرخ‌ها
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(-r * 1.1, -r * 0.95, r * 2.2, r * 0.4);
+    ctx.fillRect(-r * 1.1, r * 0.55, r * 2.2, r * 0.4);
+
+    // بدنه
+    const bodyG = ctx.createLinearGradient(0, -r, 0, r);
+    bodyG.addColorStop(0, lighten(t.color, 30));
+    bodyG.addColorStop(0.5, t.color);
+    bodyG.addColorStop(1, darken(t.color, 30));
+    ctx.fillStyle = bodyG;
+    ctx.fillRect(-r * 0.95, -r * 0.7, r * 1.9, r * 1.4);
+
+    // جزئیات بدنه
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-r * 0.95, -r * 0.7, r * 1.9, r * 1.4);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.5, -r * 0.7); ctx.lineTo(-r * 0.5, r * 0.7);
+    ctx.moveTo(r * 0.5, -r * 0.7); ctx.lineTo(r * 0.5, r * 0.7);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // برجک (همیشه به سمت تورت)
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t.turret);
+
+    // پایه برجک
+    const tg = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r * 0.7);
+    tg.addColorStop(0, lighten(t.color, 50));
+    tg.addColorStop(1, darken(t.color, 20));
+    ctx.fillStyle = tg;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+
+    // لوله تانک
+    ctx.fillStyle = '#2a2a2a';
+    ctx.fillRect(r * 0.3, -r * 0.18, r * 1.2, r * 0.36);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(r * 0.3, -r * 0.18, r * 1.2, r * 0.1);
+
+    // دهانه
+    ctx.fillStyle = '#0a0a0a';
+    ctx.beginPath(); ctx.arc(r * 1.45, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+
+    // خط جان بالای تانک
+    const hpRatio = t.hp / MAX_HP;
+    const barW = r * 2.2, barH = 5;
+    const bx = x - barW / 2, by = y - r - 20;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = hpRatio > 0.5 ? '#6bffb8' : hpRatio > 0.25 ? '#ffd93d' : '#ff6b6b';
+    ctx.fillRect(bx, by, barW * hpRatio, barH);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, barW, barH);
+
+    // نام
+    if (t.name) {
+      ctx.fillStyle = isMe ? '#fff' : '#ffd0d8';
+      ctx.font = 'bold 12px Segoe UI, Tahoma';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(t.name, x, y - r - 30);
+    }
+
+    // فلاش ضربه
+    if (t.hitFlash > 0) {
+      ctx.globalAlpha = t.hitFlash;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(x, y, r * 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawBullets() {
+    for (const b of bullets) {
+      // رد گلوله
+      ctx.strokeStyle = hexToRgba(b.color, 0.4);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - b.vx * 2, b.y - b.vy * 2);
+      ctx.stroke();
+
+      // گلوله
+      const g = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, b.radius * 2);
+      g.addColorStop(0, '#fff');
+      g.addColorStop(0.4, b.color);
+      g.addColorStop(1, hexToRgba(b.color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.radius * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawRemoteTank() {
+    if (!remoteTank || !remoteTank.alive || remoteTank.x == null) return;
+    drawTank({
+      x: remoteTank.x, y: remoteTank.y,
+      angle: remoteTank.angle || 0, turret: remoteTank.turret || 0,
+      hp: remoteTank.hp != null ? remoteTank.hp : MAX_HP,
+      color: remoteTank.color || oppColor,
+      name: remoteTank.name, alive: true, radius: 22, hitFlash: 0
+    }, false);
+  }
+
+  function render() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    drawGround();
+
+    // لرزش صفحه
+    let shakeX = 0, shakeY = 0;
+    if (shake > 0.1) {
+      shakeX = (Math.random() - 0.5) * shake;
+      shakeY = (Math.random() - 0.5) * shake;
+    }
+
+    ctx.save();
+    ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
+
+    drawObstacles();
+    drawRemoteTank();
+    if (player && player.alive) drawTank(player, true);
+    drawBullets();
+    drawParticles();
+
+    // مرز دنیا
+    ctx.strokeStyle = 'rgba(80, 120, 200, 0.4)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(0, 0, WORLD, WORLD);
+
+    ctx.restore();
+
+    // نشانگرهای جهت روی صفحه (جوی‌استیک)
+    drawControls();
+
+    // HUD
+    updateHUD();
+  }
+
+  function drawControls() {
+    if (!running) return;
+    // جوی‌استیک پایه در پایین چپ
+    const baseX = 100, baseY = H - 100, baseR = 55;
+    ctx.save();
+    // دایره پایه
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(baseX, baseY, baseR, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fill();
+
+    // دسته جوی‌استیک
+    let hx = baseX, hy = baseY;
+    if (joystick.active) {
+      hx = joystick.baseX + joystick.dx * baseR * 0.7;
+      hy = joystick.baseY + joystick.dy * baseR * 0.7;
+    }
+    const knobR = 26;
+    const kg = ctx.createRadialGradient(hx - 5, hy - 5, 3, hx, hy, knobR);
+    kg.addColorStop(0, '#7ab8ff');
+    kg.addColorStop(1, '#2a4a8a');
+    ctx.fillStyle = kg;
+    ctx.beginPath(); ctx.arc(hx, hy, knobR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+
+    // دکمه شلیک پایین راست
+    const fbX = W - 100, fbY = H - 100, fbR = 55;
+    ctx.beginPath(); ctx.arc(fbX, fbY, fbR, 0, Math.PI * 2);
+    const fg = ctx.createRadialGradient(fbX - 8, fbY - 8, 4, fbX, fbY, fbR);
+    if (firePressed) { fg.addColorStop(0, '#ff9a4a'); fg.addColorStop(1, '#8a2a1a'); }
+    else { fg.addColorStop(0, '#ff6b9d'); fg.addColorStop(1, '#8a2a4a'); }
+    ctx.fillStyle = fg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+
+    // آیکن شلیک
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 24px Segoe UI, Tahoma';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🔥', fbX, fbY);
+
+    ctx.restore();
+  }
+
+  function updateHUD() {
+    if (player) {
+      const hpEl = document.getElementById('myHp');
+      hpEl.textContent = Math.max(0, Math.round(player.hp));
+      hpEl.className = 'hp' + (player.hp < 30 ? ' low' : '');
+      document.getElementById('myKills').textContent = player.kills || 0;
+    }
+    if (remoteTank && remoteTank.name) {
+      const ohp = document.getElementById('oppHp');
+      const hp = remoteTank.hp != null ? remoteTank.hp : MAX_HP;
+      ohp.textContent = Math.max(0, Math.round(hp));
+      ohp.className = 'hp' + (hp < 30 ? ' low' : '');
+      document.getElementById('oppName').textContent = remoteTank.name;
+    }
+  }
+
+  function updateOppHud() {
+    if (!remoteTank || !remoteTank.name) return;
+    document.getElementById('oppName').textContent = remoteTank.name;
+    const hp = remoteTank.hp != null ? remoteTank.hp : MAX_HP;
+    const ohp = document.getElementById('oppHp');
+    ohp.textContent = Math.max(0, Math.round(hp));
+    ohp.className = 'hp' + (hp < 30 ? ' low' : '');
+  }
+
+  // ===== ورودی لمسی =====
+  canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+  canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+  canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+  canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+  canvas.addEventListener('mousedown', (e) => handleMouseDown(e));
+  canvas.addEventListener('mousemove', (e) => handleMouseMove(e));
+  canvas.addEventListener('mouseup', (e) => handleMouseUp(e));
+
+  function handleTouchStart(e) {
+    for (const t of e.changedTouches) {
+      const x = t.clientX, y = t.clientY;
+      // چک کن روی دکمه شلیک هست یا نه
+      const fbX = W - 100, fbY = H - 100, fbR = 70;
+      if (Math.hypot(x - fbX, y - fbY) < fbR) {
+        firePressed = true;
+        tryShoot();
+        e.preventDefault();
+        continue;
+      }
+      // در غیر این صورت، جوی‌استیک
+      if (!joystick.active && x < W / 2 && y > H / 2) {
+        joystick.active = true;
+        joystick.id = t.identifier;
+        joystick.baseX = x;
+        joystick.baseY = y;
+        joystick.dx = 0; joystick.dy = 0;
+        e.preventDefault();
+      }
+    }
+  }
+
+  function handleTouchMove(e) {
+    for (const t of e.changedTouches) {
+      if (joystick.active && t.identifier === joystick.id) {
+        const dx = t.clientX - joystick.baseX;
+        const dy = t.clientY - joystick.baseY;
+        const d = Math.hypot(dx, dy);
+        const maxR = 55;
+        if (d > maxR) {
+          joystick.dx = dx / d;
+          joystick.dy = dy / d;
+        } else {
+          joystick.dx = dx / maxR;
+          joystick.dy = dy / maxR;
+        }
+        e.preventDefault();
+      }
+    }
+  }
+
+  function handleTouchEnd(e) {
+    for (const t of e.changedTouches) {
+      if (joystick.active && t.identifier === joystick.id) {
+        joystick.active = false;
+        joystick.id = null;
+        joystick.dx = 0; joystick.dy = 0;
+      }
+      // چک کن دکمه شلیک بود
+      const fbX = W - 100, fbY = H - 100, fbR = 70;
+      if (Math.hypot(t.clientX - fbX, t.clientY - fbY) < fbR) {
+        firePressed = false;
+      }
+    }
+  }
+
+  function handleMouseDown(e) {
+    const x = e.clientX, y = e.clientY;
+    const fbX = W - 100, fbY = H - 100, fbR = 70;
+    if (Math.hypot(x - fbX, y - fbY) < fbR) {
+      firePressed = true;
+      tryShoot();
+    } else if (x < W / 2 && y > H / 2) {
+      joystick.active = true;
+      joystick.id = 'mouse';
+      joystick.baseX = x; joystick.baseY = y;
+      joystick.dx = 0; joystick.dy = 0;
+    }
+  }
+  function handleMouseMove(e) {
+    if (joystick.active && joystick.id === 'mouse') {
+      const dx = e.clientX - joystick.baseX;
+      const dy = e.clientY - joystick.baseY;
+      const d = Math.hypot(dx, dy);
+      const maxR = 55;
+      if (d > maxR) {
+        joystick.dx = dx / d; joystick.dy = dy / d;
+      } else {
+        joystick.dx = dx / maxR; joystick.dy = dy / maxR;
+      }
+    }
+  }
+  function handleMouseUp(e) {
+    if (joystick.active && joystick.id === 'mouse') {
+      joystick.active = false;
+      joystick.id = null;
+      joystick.dx = 0; joystick.dy = 0;
+    }
+    firePressed = false;
+  }
+
+  // ===== شلیک =====
+  function tryShoot() {
+    if (!player || !player.alive) return;
+    if (player.fireCooldown > 0) return;
+    player.fireCooldown = FIRE_COOLDOWN;
+    // گلوله از دهانه لوله
+    const bx = player.x + Math.cos(player.turret) * (player.radius * 1.5);
+    const by = player.y + Math.sin(player.turret) * (player.radius * 1.5);
+    spawnBullet(bx, by, player.turret, 'me', player.color);
+    // لرزش کم
+    player.vx -= Math.cos(player.turret) * 0.8;
+    player.vy -= Math.sin(player.turret) * 0.8;
+    shake = Math.max(shake, 2);
+    // به حریف خبر بده
+    sendToPeer({ type: 'shoot', x: bx, y: by, angle: player.turret, ownerId: 'opp' });
+  }
+
+  // ===== حلقه اصلی =====
+  let stateSendTimer = 0;
+  function loop(now) {
+    if (!running) return;
+    let dt = (now - lastTime) / 1000;
+    lastTime = now;
+    if (dt > 0.1) dt = 0.1;
+    if (paused) { requestAnimationFrame(loop); return; }
+    gameTime += dt;
+
+    // شلیک مداوم اگه دکمه نگه داشته شده
+    if (firePressed && player && player.alive && player.fireCooldown <= 0) {
+      tryShoot();
+    }
+
+    updatePlayer(dt);
+    if (player) player.update(dt);
+    updateBullets(dt);
+    updateParticles(dt);
+    updateCamera(dt);
+
+    // Respawn
+    if (player && !player.alive) {
+      player.deathTimer -= dt;
+      if (player.deathTimer <= 0) {
+        // ری‌اسپاون
+        const rx = CENTER + (isHost ? -500 : 500);
+        const ry = CENTER;
+        player.x = rx; player.y = ry;
+        player.vx = 0; player.vy = 0;
+        player.hp = MAX_HP;
+        player.alive = true;
+        player.angle = isHost ? 0 : Math.PI;
+        player.turret = player.angle;
+        spawnHitParticles(rx, ry, player.color);
+        sendToPeer({ type: 'respawn', x: rx, y: ry });
+      }
+    }
+
+    // ارسال state
+    stateSendTimer += dt;
+    if (stateSendTimer > 0.05 && player) {
+      stateSendTimer = 0;
+      sendToPeer({
+        type: 'state',
+        name: player.name,
+        x: player.x, y: player.y,
+        angle: player.angle, turret: player.turret,
+        hp: player.hp, alive: player.alive,
+        color: player.color
+      });
+    }
+
+    // کاهش لرزش
+    if (shake > 0) shake = Math.max(0, shake - dt * 30);
+
+    render();
+
+    // شرط برد؟ اینجا برد فوری نیست، بلکه کشتن حریف
+    // چون هر کی جانش صفر شد ری‌اسپاون می‌شه
+    // (برای برد نهایی: هر کی اول به ۵ کشته برسه؟)
+    if (player && player.kills >= 5) {
+      endGame('🏆 بردی! به ۵ کشته رسیدی');
+      return;
+    }
+    if (remoteTank && remoteTank.kills >= 5) {
+      endGame('💀 حریف برد');
+      return;
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function endGame(reason) {
+    if (!running) return;
+    running = false;
+    document.getElementById('gameOverTitle').textContent = reason || 'بازی تمام شد!';
+    document.getElementById('finalStats').innerHTML = `
+      کشته‌ها: <b>${player ? (player.kills || 0) : 0}</b><br>
+      زمان بازی: <b>${Math.round(gameTime)}</b> ثانیه<br>
+      جان باقی‌مانده: <b>${player ? Math.max(0, Math.round(player.hp)) : 0}</b>
+    `;
+    document.getElementById('gameOver').classList.remove('hidden');
+  }
+
+  // ===== ابزار رنگ =====
+  function hexToRgba(hex, a) {
+    if (hex.startsWith('#')) {
+      let h = hex.slice(1);
+      if (h.length === 3) h = h.split('').map(c => c + c).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    }
+    return hex;
+  }
+  function lighten(c, a) { return shade(c, a); }
+  function darken(c, a) { return shade(c, -a); }
+  function shade(color, amt) {
+    if (color.startsWith('hsl')) return color;
+    let h = color.slice(1);
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    r = Math.max(0, Math.min(255, r + amt));
+    g = Math.max(0, Math.min(255, g + amt));
+    b = Math.max(0, Math.min(255, b + amt));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // ===== دکمه‌ها =====
+  const menuStatus = document.getElementById('menuStatus');
+  const nameInput = document.getElementById('nameInput');
+
+  document.getElementById('createBtn').addEventListener('click', () => {
+    playerName = (nameInput.value.trim() || 'میزبان').slice(0, 12);
+    initPeer(true);
+  });
+  document.getElementById('joinBtn').addEventListener('click', () => {
+    playerName = (nameInput.value.trim() || 'مهمان').slice(0, 12);
+    document.getElementById('joinForm').classList.remove('hidden');
+  });
+  document.getElementById('cancelJoinBtn').addEventListener('click', () => {
+    document.getElementById('joinForm').classList.add('hidden');
+  });
+  document.getElementById('doJoinBtn').addEventListener('click', () => {
+    const code = document.getElementById('roomInput').value.trim();
+    if (!/^\d{4}$/.test(code)) {
+      menuStatus.textContent = 'کد باید ۴ رقم باشد';
+      menuStatus.className = 'status err';
+      return;
+    }
+    menuStatus.textContent = 'در حال اتصال...';
+    menuStatus.className = 'status';
+    if (!peer) initPeer(false);
+    const doConnect = () => {
+      try {
+        conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        setupConnection();
+        menuStatus.textContent = 'در حال اتصال به اتاق ' + code + '...';
+      } catch (e) {
+        menuStatus.textContent = 'خطا: ' + e.message;
+        menuStatus.className = 'status err';
+      }
+    };
+    if (peer && peer.open) doConnect();
+    else if (peer) peer.on('open', doConnect);
+  });
+  document.getElementById('cancelHostBtn').addEventListener('click', () => {
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+    roomCode = ''; isHost = false; myRole = null;
+    document.getElementById('hostScreen').classList.add('hidden');
+    document.getElementById('menuScreen').classList.remove('hidden');
+    menuStatus.textContent = ''; menuStatus.className = 'status';
+  });
+  document.getElementById('restartBtn').addEventListener('click', () => location.reload());
+
+  // ===== پس‌زمینه =====
+  function previewLoop() {
+    if (running) return;
+    ctx.fillStyle = '#0a0e18'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 100; i++) {
+      const x = (i * 137.5) % W, y = (i * 73.3) % H;
+      ctx.globalAlpha = 0.08 + ((i * 13) % 50) / 300;
+      ctx.fillStyle = '#4a9aff';
+      ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(previewLoop);
+  }
+  previewLoop();
+})();
+</script>
+</body>
+</html>
