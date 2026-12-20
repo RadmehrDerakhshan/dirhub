@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>نبرد در خرابه | Ruin Battle</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#0a0a0f; color:#e8e8f0;
+    font-family:'Segoe UI', Tahoma, sans-serif;
+    overflow:hidden; height:100vh;
+    display:flex; justify-content:center; align-items:center;
+    user-select:none; -webkit-tap-highlight-color:transparent;
+  }
+  #wrap {
+    position:relative; width:100vw; height:100vh;
+    max-width:1000px; max-height:720px;
+    border-radius:14px; overflow:hidden;
+    background:#1a1a22;
+    box-shadow:0 0 50px rgba(0,0,0,.8);
+  }
+  canvas { display:block; width:100%; height:100%; cursor:crosshair; }
+
+  /* HUD */
+  #hud {
+    position:absolute; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:10px 14px; pointer-events:none; z-index:5;
+    font-weight:bold; font-size:.9rem;
+  }
+  .team-bar {
+    background:rgba(10,10,20,.7); border:1px solid rgba(255,255,255,.12);
+    border-radius:10px; padding:6px 12px; backdrop-filter:blur(6px);
+    display:flex; flex-direction:column; gap:4px; min-width:120px;
+  }
+  .team-bar.blue { border-color:#4da6ff; }
+  .team-bar.red  { border-color:#ff5a5a; }
+  .hp-track { height:8px; background:rgba(255,255,255,.12); border-radius:6px; overflow:hidden; }
+  .hp-fill { height:100%; width:100%; transition:width .15s; }
+  .blue .hp-fill { background:linear-gradient(90deg,#4da6ff,#7df9ff); box-shadow:0 0 10px #4da6ff; }
+  .red  .hp-fill { background:linear-gradient(90deg,#ff5a5a,#ff9a6b); box-shadow:0 0 10px #ff5a5a; }
+  .team-name { font-size:.75rem; opacity:.8; }
+  #center-msg {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    font-size:clamp(1.5rem,5vw,3rem); font-weight:bold; text-align:center;
+    text-shadow:0 0 30px rgba(0,0,0,.9); z-index:6; pointer-events:none;
+    transition:opacity .3s; opacity:0; white-space:nowrap;
+  }
+  #room-tag {
+    position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+    background:rgba(10,10,20,.7); border:1px solid rgba(255,255,255,.15);
+    border-radius:20px; padding:4px 16px; font-size:.8rem; z-index:5;
+    pointer-events:none; letter-spacing:2px;
+  }
+
+  /* Overlay */
+  .overlay {
+    position:absolute; inset:0; z-index:10;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    background:rgba(8,8,14,.9); backdrop-filter:blur(6px);
+    padding:20px; text-align:center; transition:opacity .35s, visibility .35s;
+  }
+  .overlay.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+  .overlay h1 {
+    font-size:clamp(1.6rem,5vw,2.8rem); margin-bottom:8px;
+    background:linear-gradient(90deg,#4da6ff,#ff5a5a,#ffd93d);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 18px rgba(255,255,255,.2));
+  }
+  .overlay p { color:#aab; font-size:.95rem; line-height:1.8; max-width:440px; margin-bottom:6px; }
+  .row { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; justify-content:center; }
+  input[type=text] {
+    width:110px; padding:12px 16px; font-size:1.2rem; text-align:center;
+    font-family:inherit; font-weight:bold; letter-spacing:4px;
+    background:#12121a; color:#fff; border:1px solid rgba(255,255,255,.2);
+    border-radius:10px; outline:none;
+  }
+  input[type=text]:focus { border-color:#4da6ff; box-shadow:0 0 14px rgba(77,166,255,.5); }
+  .btn {
+    padding:12px 28px; font-size:1rem; font-weight:bold; font-family:inherit;
+    color:#050510; background:linear-gradient(135deg,#7df9ff,#4da6ff);
+    border:none; border-radius:999px; cursor:pointer;
+    box-shadow:0 0 20px rgba(77,166,255,.5); transition:transform .15s;
+  }
+  .btn:hover { transform:translateY(-2px) scale(1.04); }
+  .btn.red { background:linear-gradient(135deg,#ff9a6b,#ff5a5a); box-shadow:0 0 20px rgba(255,90,90,.5); }
+  .btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+  .status { margin-top:12px; font-size:.9rem; color:#ffd93d; min-height:1.4em; }
+  .hint { font-size:.8rem; color:#667; margin-top:12px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="team-bar blue">
+      <span class="team-name">🟦 تیم آبی (تو)</span>
+      <div class="hp-track"><div class="hp-fill" id="hp-blue"></div></div>
+    </div>
+    <div class="team-bar red">
+      <span class="team-name">🟥 تیم سرخ (حریف)</span>
+      <div class="hp-track"><div class="hp-fill" id="hp-red"></div></div>
+    </div>
+  </div>
+
+  <div id="center-msg"></div>
+  <div id="room-tag" style="display:none"></div>
+
+  <!-- Lobby -->
+  <div class="overlay" id="lobby">
+    <h1>نبرد در خرابه 🏚️</h1>
+    <p>دو سرباز، دو تیم، یک خانه‌ی خرابه.<br>کد اتاق ۴ رقمی رو وارد کن یا بساز.</p>
+    <div class="row">
+      <input type="text" id="code-input" maxlength="4" placeholder="۱۲۳۴" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="row">
+      <button class="btn" id="create-btn">ساخت اتاق</button>
+      <button class="btn red" id="join-btn">ورود به اتاق</button>
+    </div>
+    <div class="status" id="status"></div>
+    <p class="hint">🖱️ حرکت با WASD / جهت‌نما — نشانه‌گیری و شلیک با ماوس<br>📱 روی موبایل: جوی‌استیک و دکمه‌ی شلیک</p>
+  </div>
+
+  <!-- Game over -->
+  <div class="overlay hidden" id="result">
+    <h1 id="result-title">برنده شدی!</h1>
+    <p id="result-sub"></p>
+    <div class="row">
+      <button class="btn" id="again-btn">دوباره</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('wrap');
+const lobby = document.getElementById('lobby');
+const result = document.getElementById('result');
+const resultTitle = document.getElementById('result-title');
+const resultSub = document.getElementById('result-sub');
+const statusEl = document.getElementById('status');
+const codeInput = document.getElementById('code-input');
+const createBtn = document.getElementById('create-btn');
+const joinBtn = document.getElementById('join-btn');
+const hpBlueEl = document.getElementById('hp-blue');
+const hpRedEl = document.getElementById('hp-red');
+const centerMsg = document.getElementById('center-msg');
+const roomTag = document.getElementById('room-tag');
+
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  const r = wrap.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+// ===== Map (world coordinates) =====
+const WORLD = { w: 900, h: 620 };
+// Walls: rects in world coords. House ruin with rooms & gaps.
+const WALLS = [
+  // Outer broken walls
+  { x: 40,  y: 40,  w: 260, h: 20 },   // top-left wall
+  { x: 360, y: 40,  w: 200, h: 20 },   // top-mid
+  { x: 620, y: 40,  w: 240, h: 20 },   // top-right
+  { x: 40,  y: 40,  w: 20,  h: 200 },  // left-top
+  { x: 40,  y: 300, w: 20,  h: 280 },  // left-bottom
+  { x: 840, y: 40,  w: 20,  h: 220 },  // right-top
+  { x: 840, y: 320, w: 20,  h: 260 },  // right-bottom
+  { x: 40,  y: 560, w: 300, h: 20 },   // bottom-left
+  { x: 400, y: 560, w: 200, h: 20 },   // bottom-mid
+  { x: 660, y: 560, w: 200, h: 20 },   // bottom-right
+
+  // Interior walls
+  { x: 250, y: 120, w: 20,  h: 180 },  // vertical wall left-mid
+  { x: 250, y: 360, w: 180, h: 20 },   // horizontal mid-left
+  { x: 500, y: 180, w: 180, h: 20 },   // horizontal mid
+  { x: 500, y: 180, w: 20,  h: 160 },  // vertical mid
+  { x: 640, y: 300, w: 20,  h: 180 },  // vertical right-mid
+  { x: 380, y: 420, w: 160, h: 20 },   // horizontal lower-mid
+  { x: 120, y: 260, w: 100, h: 20 },   // small wall
+];
+// Boxes/crates (cover) — smaller blocks
+const CRATES = [
+  { x: 170, y: 430, w: 44, h: 44 },
+  { x: 560, y: 90,  w: 44, h: 44 },
+  { x: 700, y: 470, w: 44, h: 44 },
+  { x: 330, y: 250, w: 44, h: 44 },
+  { x: 430, y: 130, w: 44, h: 44 },
+  { x: 760, y: 250, w: 44, h: 44 },
+];
+
+const OBSTACLES = [...WALLS, ...CRATES];
+
+// Spawn points (world)
+const SPAWN_BLUE = { x: 110, y: 520 };
+const SPAWN_RED  = { x: 790, y: 100 };
+
+// ===== Networking (PeerJS) =====
+let peer = null, conn = null, isHost = false, roomCode = null, connected = false;
+
+function makePeer() {
+  return new Peer('ruin-' + roomCode, {
+    debug: 0,
+    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+  });
+}
+
+function createRoom() {
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  roomCode = code;
+  statusEl.textContent = 'در حال ساخت اتاق ' + code + ' ...';
+  createBtn.disabled = joinBtn.disabled = true;
+
+  peer = makePeer();
+  peer.on('open', () => {
+    isHost = true;
+    statusEl.textContent = 'اتاق ' + code + ' ساخته شد. منتظر حریف...';
+    roomTag.textContent = 'اتاق: ' + code;
+    roomTag.style.display = 'block';
+  });
+  peer.on('connection', (c) => {
+    conn = c;
+    setupConn();
+    statusEl.textContent = 'حریف وصل شد! شروع...';
+    setTimeout(startMatch, 500);
+  });
+  peer.on('error', (err) => {
+    statusEl.textContent = 'خطا: ' + err.type + ' — دوباره تلاش کن';
+    createBtn.disabled = joinBtn.disabled = false;
+  });
+}
+
+function joinRoom() {
+  const code = codeInput.value.trim();
+  if (!/^\d{4}$/.test(code)) {
+    statusEl.textContent = 'کد باید ۴ رقم باشه!';
+    return;
+  }
+  roomCode = code;
+  statusEl.textContent = 'در حال اتصال به اتاق ' + code + ' ...';
+  createBtn.disabled = joinBtn.disabled = true;
+
+  peer = makePeer();
+  peer.on('open', () => {
+    isHost = false;
+    conn = peer.connect('ruin-' + code, { reliable: true });
+    setupConn();
+    conn.on('open', () => {
+      statusEl.textContent = 'وصل شد! شروع...';
+      setTimeout(startMatch, 500);
+    });
+  });
+  peer.on('error', (err) => {
+    statusEl.textContent = 'خطا: ' + err.type + ' — کد رو چک کن';
+    createBtn.disabled = joinBtn.disabled = false;
+  });
+}
+
+function setupConn() {
+  conn.on('open', () => { connected = true; });
+  conn.on('data', (data) => {
+    if (data.type === 'input') {
+      // opponent input
+      if (isHost) applyRemoteInput(data);
+      else applyRemoteInput(data);
+    } else if (data.type === 'shot') {
+      spawnRemoteBullet(data);
+    } else if (data.type === 'state') {
+      // host authoritative state
+      applyHostState(data);
+    } else if (data.type === 'start') {
+      // guest receives start
+    }
+  });
+  conn.on('close', () => {
+    connected = false;
+    showCenter('حریف قطع شد', 3000);
+  });
+  conn.on('error', () => {});
+}
+
+// ===== Game state =====
+const STATE = { LOBBY: 0, PLAY: 1, OVER: 2 };
+let state = STATE.LOBBY;
+
+let players = {}; // id -> {x,y,angle,hp,team,alive,lastShot}
+let localId = 'local';
+let remoteId = 'remote';
+let bullets = []; // {x,y,vx,vy,team,owner,life}
+let gameOverFlag = false;
+let lastTime = 0;
+let camX = 0, camY = 0;
+
+// Local input
+const keys = { up:false, down:false, left:false, right:false, shoot:false };
+let mouseX = 0, mouseY = 0, mouseDown = false;
+let joy = { active:false, dx:0, dy:0 };
+let touchShoot = false;
+
+// Opponent input (from network)
+let remoteInput = { up:false, down:false, left:false, right:false, angle:0, shoot:false };
+
+function resetMatch() {
+  players = {};
+  players[localId] = {
+    x: isHost ? SPAWN_BLUE.x : SPAWN_RED.x,
+    y: isHost ? SPAWN_BLUE.y : SPAWN_RED.y,
+    angle: 0, hp: 100, team: isHost ? 'blue' : 'red',
+    alive: true, lastShot: 0
+  };
+  players[remoteId] = {
+    x: isHost ? SPAWN_RED.x : SPAWN_BLUE.x,
+    y: isHost ? SPAWN_RED.y : SPAWN_BLUE.y,
+    angle: Math.PI, hp: 100, team: isHost ? 'red' : 'blue',
+    alive: true, lastShot: 0
+  };
+  bullets = [];
+  gameOverFlag = false;
+  updateHP();
+}
+
+function startMatch() {
+  resetMatch();
+  state = STATE.PLAY;
+  lobby.classList.add('hidden');
+  result.classList.add('hidden');
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+// ===== Collision =====
+function circleRect(cx, cy, r, rect) {
+  const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+  const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+  const dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy < r * r;
+}
+
+function collideMove(ent, nx, ny, r) {
+  let x = nx, y = ny;
+  // Check walls/crates individually, resolve axis separately
+  for (const o of OBSTACLES) {
+    if (circleRect(x, ent.y, r, o)) {
+      // push back on x
+      if (nx > ent.x) x = o.x - r;
+      else if (nx < ent.x) x = o.x + o.w + r;
+    }
+  }
+  for (const o of OBSTACLES) {
+    if (circleRect(x, y, r, o)) {
+      if (ny > ent.y) y = o.y - r;
+      else if (ny < ent.y) y = o.y + o.h + r;
+    }
+  }
+  // world bounds
+  x = Math.max(r, Math.min(WORLD.w - r, x));
+  y = Math.max(r, Math.min(WORLD.h - r, y));
+  ent.x = x; ent.y = y;
+}
+
+function canSee(ax, ay, bx, by) {
+  // simple line-of-sight sampling against obstacles
+  const steps = 24;
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const px = ax + (bx - ax) * t;
+    const py = ay + (by - ay) * t;
+    for (const o of OBSTACLES) {
+      if (px > o.x && px < o.x + o.w && py > o.y && py < o.y + o.h) return false;
+    }
+  }
+  return true;
+}
+
+// ===== Input =====
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+  if (e.code === 'Space') { keys.shoot = true; e.preventDefault(); }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+  if (e.code === 'Space') keys.shoot = false;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const r = canvas.getBoundingClientRect();
+  mouseX = e.clientX - r.left;
+  mouseY = e.clientY - r.top;
+});
+canvas.addEventListener('mousedown', () => { mouseDown = true; });
+canvas.addEventListener('mouseup', () => { mouseDown = false; });
+canvas.addEventListener('mouseleave', () => { mouseDown = false; });
+
+// Touch: left half joystick, right half shoot
+let joyStart = null;
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  for (const t of e.changedTouches) {
+    const x = t.clientX - r.left, y = t.clientY - r.top;
+    if (x < W / 2) {
+      joy.active = true;
+      joyStart = { x, y };
+      joy.dx = 0; joy.dy = 0;
+    } else {
+      touchShoot = true;
+    }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  for (const t of e.changedTouches) {
+    const x = t.clientX - r.left, y = t.clientY - r.top;
+    if (joy.active && joyStart) {
+      const dx = x - joyStart.x, dy = y - joyStart.y;
+      const d = Math.hypot(dx, dy);
+      const max = 50;
+      if (d > 0) {
+        const k = Math.min(1, d / max);
+        joy.dx = (dx / d) * k;
+        joy.dy = (dy / d) * k;
+      }
+    }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const r = canvas.getBoundingClientRect();
+    const x = t.clientX - r.left;
+    if (x < W / 2) { joy.active = false; joy.dx = 0; joy.dy = 0; }
+    else { touchShoot = false; }
+  }
+}, { passive: false });
+
+// ===== Update (local player + network) =====
+let netTimer = 0;
+const SEND_INTERVAL = 0.05; // 20 Hz
+
+function update(dt) {
+  if (state !== STATE.PLAY || gameOverFlag) return;
+
+  const local = players[localId];
+  const remote = players[remoteId];
+  if (!local || !remote) return;
+
+  // ---- Local movement ----
+  const speed = 170;
+  let mvx = 0, mvy = 0;
+  if (keys.left) mvx -= 1;
+  if (keys.right) mvx += 1;
+  if (keys.up) mvy -= 1;
+  if (keys.down) mvy += 1;
+  if (joy.active) { mvx += joy.dx; mvy += joy.dy; }
+  const md = Math.hypot(mvx, mvy);
+  if (md > 1) { mvx /= md; mvy /= md; }
+
+  if (local.alive) {
+    collideMove(local, local.x + mvx * speed * dt, local.y + mvy * speed * dt, 14);
+  }
+
+  // ---- Aim ----
+  // Convert mouse screen -> world
+  let aimX, aimY;
+  if (joy.active) {
+    // on touch, aim toward movement direction
+    if (md > 0.2) local.angle = Math.atan2(mvy, mvx);
+  } else {
+    aimX = mouseX + camX;
+    aimY = mouseY + camY;
+    local.angle = Math.atan2(aimY - local.y, aimX - local.x);
+  }
+
+  // ---- Shoot ----
+  const now = performance.now() / 1000;
+  const wantShoot = (keys.shoot || mouseDown || touchShoot);
+  if (local.alive && wantShoot && now - local.lastShot > 0.22) {
+    local.lastShot = now;
+    fire(local, local.team, local.x, local.y, local.angle);
+    if (connected) conn.send({ type:'shot', x: local.x, y: local.y, angle: local.angle, team: local.team });
+  }
+
+  // ---- Remote movement (simple prediction from received input) ----
+  if (remote.alive) {
+    let rx = 0, ry = 0;
+    if (remoteInput.left) rx -= 1;
+    if (remoteInput.right) rx += 1;
+    if (remoteInput.up) ry -= 1;
+    if (remoteInput.down) ry += 1;
+    const rd = Math.hypot(rx, ry);
+    if (rd > 1) { rx /= rd; ry /= rd; }
+    collideMove(remote, remote.x + rx * speed * dt, remote.y + ry * speed * dt, 14);
+    remote.angle = remoteInput.angle;
+  }
+
+  // ---- Bullets ----
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.life -= dt;
+    if (b.life <= 0 || b.x < 0 || b.x > WORLD.w || b.y < 0 || b.y > WORLD.h) {
+      bullets.splice(i, 1); continue;
+    }
+    // obstacle collision
+    let hitObs = false;
+    for (const o of OBSTACLES) {
+      if (b.x > o.x && b.x < o.x + o.w && b.y > o.y && b.y < o.y + o.h) { hitObs = true; break; }
+    }
+    if (hitObs) { bullets.splice(i, 1); continue; }
+    // player collision
+    for (const id of [localId, remoteId]) {
+      const p = players[id];
+      if (!p.alive) continue;
+      if (p.team === b.team) continue;
+      const d = Math.hypot(p.x - b.x, p.y - b.y);
+      if (d < 16) {
+        p.hp -= 34;
+        bullets.splice(i, 1);
+        updateHP();
+        if (p.hp <= 0 && p.alive) {
+          p.hp = 0; p.alive = false;
+          endMatch(p.team === local.team ? 'lose' : 'win');
+        }
+        break;
+      }
+    }
+  }
+
+  // ---- Send local input/state ----
+  netTimer += dt;
+  if (netTimer >= SEND_INTERVAL && connected) {
+    netTimer = 0;
+    if (isHost) {
+      // host sends full state (authoritative-ish)
+      conn.send({
+        type:'state',
+        t: performance.now(),
+        blue: { x: players[isHost?localId:remoteId].x, y: players[isHost?localId:remoteId].y, angle: players[isHost?localId:remoteId].angle, hp: players[isHost?localId:remoteId].hp },
+        red:  { x: players[isHost?remoteId:localId].x, y: players[isHost?remoteId:localId].y, angle: players[isHost?remoteId:localId].angle, hp: players[isHost?remoteId:localId].hp }
+      });
+    } else {
+      // guest sends input
+      conn.send({
+        type:'input',
+        up: keys.up || (joy.active && joy.dy < -0.3),
+        down: keys.down || (joy.active && joy.dy > 0.3),
+        left: keys.left || (joy.active && joy.dx < -0.3),
+        right: keys.right || (joy.active && joy.dx > 0.3),
+        angle: local.angle
+      });
+    }
+  }
+
+  // ---- Camera ----
+  camX = Math.max(0, Math.min(WORLD.w - W, local.x - W / 2));
+  camY = Math.max(0, Math.min(WORLD.h - H, local.y - H / 2));
+  if (WORLD.w < W) camX = (WORLD.w - W) / 2;
+  if (WORLD.h < H) camY = (WORLD.h - H) / 2;
+}
+
+function fire(p, team, x, y, angle) {
+  const speed = 520;
+  bullets.push({
+    x, y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    team, life: 1.6
+  });
+}
+
+function applyRemoteInput(data) {
+  remoteInput.up = data.up;
+  remoteInput.down = data.down;
+  remoteInput.left = data.left;
+  remoteInput.right = data.right;
+  remoteInput.angle = data.angle;
+}
+
+function applyHostState(data) {
+  // guest receives state; update both players (host is authoritative)
+  const host = isHost ? localId : remoteId;
+  const guest = isHost ? remoteId : localId;
+  const blue = data.blue, red = data.red;
+  const localTeam = players[localId].team;
+  const localData = localTeam === 'blue' ? blue : red;
+  const remoteData = localTeam === 'blue' ? red : blue;
+
+  // Smoothly correct remote (host's copy of guest)
+  const r = players[remoteId];
+  r.x += (remoteData.x - r.x) * 0.35;
+  r.y += (remoteData.y - r.y) * 0.35;
+  r.angle = remoteData.angle;
+  if (remoteData.hp !== undefined) r.hp = remoteData.hp;
+
+  // Local position: gentle correction from host
+  const l = players[localId];
+  l.x += (localData.x - l.x) * 0.25;
+  l.y += (localData.y - l.y) * 0.25;
+  if (localData.hp !== undefined) l.hp = localData.hp;
+
+  updateHP();
+}
+
+function spawnRemoteBullet(data) {
+  // Only spawn if we didn't already spawn locally (avoid dup)
+  // Host receives guest's shot; guest receives host's shot.
+  const local = players[localId];
+  if (data.team === local.team) return;
+  bullets.push({
+    x: data.x, y: data.y,
+    vx: Math.cos(data.angle) * 520,
+    vy: Math.sin(data.angle) * 520,
+    team: data.team, life: 1.6
+  });
+}
+
+// ===== HP bars =====
+function updateHP() {
+  const local = players[localId];
+  const remote = players[remoteId];
+  if (!local || !remote) return;
+  const blue = local.team === 'blue' ? local : remote;
+  const red  = local.team === 'red'  ? local : remote;
+  hpBlueEl.style.width = Math.max(0, blue.hp) + '%';
+  hpRedEl.style.width  = Math.max(0, red.hp) + '%';
+}
+
+// ===== End =====
+function endMatch(outcome) {
+  if (gameOverFlag) return;
+  gameOverFlag = true;
+  state = STATE.OVER;
+  resultTitle.textContent = outcome === 'win' ? '🏆 برنده شدی!' : '💀 باختی!';
+  resultSub.textContent = outcome === 'win' ? 'تیم حریف نابود شد.' : 'تیمت شکست خورد.';
+  result.classList.remove('hidden');
+}
+
+function showCenter(txt, ms = 2000) {
+  centerMsg.textContent = txt;
+  centerMsg.style.opacity = 1;
+  clearTimeout(showCenter._t);
+  showCenter._t = setTimeout(() => { centerMsg.style.opacity = 0; }, ms);
+}
+
+// ===== Rendering =====
+function draw() {
+  // Background
+  ctx.fillStyle = '#1a1a22';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  // Ground grid / rubble texture
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < WORLD.w; gx += 40) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD.h); ctx.stroke();
+  }
+  for (let gy = 0; gy < WORLD.h; gy += 40) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD.w, gy); ctx.stroke();
+  }
+
+  // Walls
+  for (const o of WALLS) {
+    ctx.fillStyle = '#3a3a48';
+    ctx.fillRect(o.x, o.y, o.w, o.h);
+    ctx.strokeStyle = '#55556a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
+    // brick lines
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1;
+    for (let bx = o.x; bx < o.x + o.w; bx += 20) {
+      ctx.beginPath(); ctx.moveTo(bx, o.y); ctx.lineTo(bx, o.y + o.h); ctx.stroke();
+    }
+    for (let by = o.y; by < o.y + o.h; by += 16) {
+      ctx.beginPath(); ctx.moveTo(o.x, by); ctx.lineTo(o.x + o.w, by); ctx.stroke();
+    }
+  }
+  // Crates
+  for (const c of CRATES) {
+    ctx.fillStyle = '#6b4e2e';
+    ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.strokeStyle = '#8a6a40';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + c.w, c.y + c.h);
+    ctx.moveTo(c.x + c.w, c.y); ctx.lineTo(c.x, c.y + c.h);
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.stroke();
+  }
+
+  // Players
+  for (const id of [localId, remoteId]) {
+    const p = players[id];
+    if (!p) continue;
+    drawPlayer(p, id === localId);
+  }
+
+  // Bullets
+  for (const b of bullets) {
+    ctx.save();
+    ctx.shadowColor = b.team === 'blue' ? '#7df9ff' : '#ff9a6b';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = b.team === 'blue' ? '#7df9ff' : '#ff9a6b';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // Crosshair (screen space)
+  if (state === STATE.PLAY && !joy.active) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(mouseX, mouseY, 10, 0, Math.PI * 2);
+    ctx.moveTo(mouseX - 16, mouseY); ctx.lineTo(mouseX - 4, mouseY);
+    ctx.moveTo(mouseX + 4, mouseY); ctx.lineTo(mouseX + 16, mouseY);
+    ctx.moveTo(mouseX, mouseY - 16); ctx.lineTo(mouseX, mouseY - 4);
+    ctx.moveTo(mouseX, mouseY + 4); ctx.lineTo(mouseX, mouseY + 16);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawPlayer(p, isLocal) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.angle);
+
+  const col = p.team === 'blue' ? '#4da6ff' : '#ff5a5a';
+  const glow = p.team === 'blue' ? '#7df9ff' : '#ff9a6b';
+
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 18;
+
+  // body
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.arc(0, 0, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  // helmet
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // gun barrel
+  ctx.fillStyle = '#ddd';
+  ctx.fillRect(8, -3, 18, 6);
+
+  ctx.restore();
+
+  // name/team marker
+  ctx.save();
+  ctx.fillStyle = isLocal ? '#fff' : 'rgba(255,255,255,0.6)';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(isLocal ? 'تو' : 'حریف', p.x, p.y - 24);
+  ctx.restore();
+}
+
+// ===== Loop =====
+function loop(now) {
+  if (state !== STATE.PLAY) return;
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ===== Init =====
+resize();
+createBtn.addEventListener('click', createRoom);
+joinBtn.addEventListener('click', joinRoom);
+document.getElementById('again-btn').addEventListener('click', () => {
+  // reload to lobby to re-create/join
+  location.reload();
+});
+
+})();
+</script>
+</body>
+</html>
