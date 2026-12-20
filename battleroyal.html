@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>نبرد در شهر خرابه — آنلاین دو نفره</title>
+<script src="peerjs.min.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body {
@@ -242,7 +243,7 @@
     <button class="btn" id="createRoomBtn">🏠 ساخت اتاق</button>
     <button class="btn secondary" id="joinRoomBtn">🚪 ورود به اتاق</button>
   </div>
-  <div class="badge" id="peerStatusBadge">در حال بارگذاری PeerJS...</div>
+  <div class="badge" id="peerStatusBadge">وضعیت PeerJS: بررسی...</div>
 </div>
 
 <div id="lobbyScreen">
@@ -261,7 +262,6 @@
   </div>
   <div class="statusLine waiting" id="lobbyStatus">در حال آماده‌سازی...</div>
   <div class="btnRow">
-    <button class="btn small secondary" id="retryBtn" style="display:none;">🔄 تلاش دوباره</button>
     <button class="btn small secondary" id="cancelLobbyBtn">بازگشت</button>
   </div>
 </div>
@@ -276,109 +276,31 @@
 (() => {
   'use strict';
 
-  // ===== مدیریت خطای سراسری =====
+  // ===== بررسی PeerJS =====
+  function updatePeerBadge() {
+    const el = document.getElementById('peerStatusBadge');
+    if (!el) return;
+    if (typeof window.Peer === 'function') {
+      el.textContent = '✅ PeerJS آماده است';
+      el.style.color = '#7aff9a';
+      el.style.borderColor = '#3a7a4a';
+    } else {
+      el.textContent = '❌ peerjs.min.js پیدا نشد — فایل را کنار HTML بگذار';
+      el.style.color = '#ff6b5a';
+      el.style.borderColor = '#ff6b5a';
+    }
+  }
+  updatePeerBadge();
+  setTimeout(updatePeerBadge, 500);
+  setTimeout(updatePeerBadge, 1500);
+
   window.addEventListener('error', (e) => {
     console.error('Global error:', e.error || e.message);
-    if (e.message && e.message.includes('Peer')) {
-      showGlobalError('خطا در بارگذاری PeerJS: ' + e.message);
-    }
   });
   window.addEventListener('unhandledrejection', (e) => {
     console.error('Unhandled rejection:', e.reason);
   });
 
-  function showGlobalError(msg) {
-    const el = document.getElementById('peerStatusBadge');
-    if (el) {
-      el.textContent = '⚠️ ' + msg;
-      el.style.color = '#ff6b5a';
-      el.style.borderColor = '#ff6b5a';
-    }
-    const ls = document.getElementById('lobbyStatus');
-    if (ls) {
-      ls.textContent = msg;
-      ls.className = 'statusLine error';
-    }
-  }
-
-  // ===== بارگذاری پویا و مقاوم PeerJS =====
-  let PeerClass = null;
-  let peerLoadPromise = null;
-
-  function loadPeerJS() {
-    if (PeerClass) return Promise.resolve(PeerClass);
-    if (peerLoadPromise) return peerLoadPromise;
-
-    const cdns = [
-      'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
-      'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-      'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
-    ];
-
-    peerLoadPromise = new Promise((resolve, reject) => {
-      let idx = 0;
-      const tryNext = () => {
-        if (idx >= cdns.length) {
-          reject(new Error('همه‌ی CDNها ناموفق بودند'));
-          return;
-        }
-        const url = cdns[idx++];
-        const script = document.createElement('script');
-        script.src = url;
-        script.async = true;
-        let done = false;
-        const timer = setTimeout(() => {
-          if (done) return;
-          done = true;
-          script.remove();
-          tryNext();
-        }, 6000);
-        script.onload = () => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          if (typeof window.Peer === 'function') {
-            PeerClass = window.Peer;
-            resolve(PeerClass);
-          } else {
-            tryNext();
-          }
-        };
-        script.onerror = () => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          script.remove();
-          tryNext();
-        };
-        document.head.appendChild(script);
-      };
-      tryNext();
-    });
-
-    return peerLoadPromise;
-  }
-
-  // شروع بارگذاری از همان ابتدا
-  const peerReady = loadPeerJS().then((P) => {
-    const el = document.getElementById('peerStatusBadge');
-    if (el) {
-      el.textContent = '✅ PeerJS آماده است';
-      el.style.color = '#7aff9a';
-      el.style.borderColor = '#3a7a4a';
-    }
-    return P;
-  }).catch((err) => {
-    const el = document.getElementById('peerStatusBadge');
-    if (el) {
-      el.textContent = '❌ بارگذاری PeerJS ناموفق: ' + err.message;
-      el.style.color = '#ff6b5a';
-      el.style.borderColor = '#ff6b5a';
-    }
-    return null;
-  });
-
-  // ===== بقیه کد بازی =====
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   const minimap = document.getElementById('minimap');
@@ -555,226 +477,10 @@
       { x: 1350, y: 2300 }, { x: 600, y: 2300 }, { x: 2500, y: 2300 }
     ];
     barrelSpots.forEach(s => {
-      barrels.push({  <p class="rules">دوستت باید دکمه «ورود به اتاق» را بزند و این کد را وارد کند.</p>
-  </div>
-  <div id="joinCodeBlock" style="display:none;">
-    <p class="subtitle">کد ۴ رقمی اتاق را وارد کن:</p>
-    <input type="text" id="joinCodeInput" class="field codeInput" maxlength="4" inputmode="numeric" placeholder="----">
-    <div class="btnRow">
-      <button class="btn" id="joinConfirmBtn">اتصال</button>
-    </div>
-  </div>
-  <div class="statusLine waiting" id="lobbyStatus">در حال آماده‌سازی...</div>
-  <div class="btnRow">
-    <button class="btn small secondary" id="cancelLobbyBtn">بازگشت</button>
-  </div>
-</div>
-
-<div id="endScreen">
-  <h1 id="endTitle">نبرد تمام شد</h1>
-  <div id="endStats"></div>
-  <button class="btn" id="restartBtn">دوباره بجنگ</button>
-</div>
-
-<script>
-(() => {
-  'use strict';
-
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-  const minimap = document.getElementById('minimap');
-  const mctx = minimap.getContext('2d');
-
-  let W = window.innerWidth, H = window.innerHeight;
-  canvas.width = W; canvas.height = H;
-
-  // ===== جهان بزرگ‌تر =====
-  const WORLD = 3200;
-  const CENTER = WORLD / 2;
-  const PEER_PREFIX = 'ruined-city-';
-
-  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  let touchControlsActive = false;
-
-  function mulberry32(a) {
-    return function() {
-      a |= 0; a = a + 0x6D2B79F5 | 0;
-      let t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  }
-
-  function hashCode(str) {
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  let MAP_SEED = 0;
-  let rng = mulberry32(1);
-
-  let obstacles = [];
-  let barrels = [];
-  let spawnPoints = [];
-  let streets = []; // خیابان‌های زاویه‌دار
-  let puddles = []; // لکه‌های بصری
-
-  function generateMap(seed) {
-    rng = mulberry32(seed);
-    obstacles = [];
-    barrels = [];
-    streets = [];
-    puddles = [];
-    spawnPoints = [
-      { x: 260, y: 260 },
-      { x: WORLD - 260, y: WORLD - 260 },
-      { x: WORLD - 260, y: 260 },
-      { x: 260, y: WORLD - 260 }
-    ];
-
-    // ===== خیابان‌های زاویه‌دار تصادفی (مشترک برای هر دو بازیکن) =====
-    for (let i = 0; i < 5; i++) {
-      const cx = 400 + rng() * (WORLD - 800);
-      const cy = 400 + rng() * (WORLD - 800);
-      const angle = (15 + rng() * 60) * (Math.PI / 180) * (rng() < 0.5 ? 1 : -1);
-      const len = 700 + rng() * 900;
-      const width = 90 + rng() * 60;
-      streets.push({ cx, cy, angle, len, width });
-    }
-
-    // ===== لکه‌های بصری =====
-    for (let i = 0; i < 30; i++) {
-      puddles.push({
-        x: 100 + rng() * (WORLD - 200),
-        y: 100 + rng() * (WORLD - 200),
-        r: 20 + rng() * 55,
-        rot: rng() * Math.PI,
-        sx: 0.5 + rng() * 0.8
-      });
-    }
-
-    // ===== ساختمان‌های متنوع =====
-    const buildings = [
-      // مستطیل‌های بزرگ
-      { x: 350,  y: 350,  w: 520, h: 420, style: 'ruin' },
-      { x: 1250, y: 300,  w: 460, h: 520, style: 'ruin' },
-      { x: 2150, y: 380,  w: 560, h: 380, style: 'ruin' },
-      { x: 330,  y: 1200, w: 380, h: 560, style: 'ruin' },
-      { x: 1100, y: 1200, w: 620, h: 440, style: 'ruin' },
-      { x: 2250, y: 1150, w: 420, h: 520, style: 'ruin' },
-      { x: 400,  y: 2150, w: 540, h: 400, style: 'ruin' },
-      { x: 1250, y: 2050, w: 460, h: 520, style: 'ruin' },
-      { x: 2150, y: 2150, w: 560, h: 380, style: 'ruin' },
-      // L-شکل (دو مستطیل چسبیده)
-      { x: 820,  y: 820,  w: 260, h: 180, style: 'ruin' },
-      { x: 820,  y: 1000, w: 140, h: 260, style: 'ruin' },
-      { x: 1800, y: 820,  w: 180, h: 260, style: 'ruin' },
-      { x: 1800, y: 1080, w: 260, h: 140, style: 'ruin' },
-      { x: 820,  y: 1750, w: 180, h: 260, style: 'ruin' },
-      { x: 1000, y: 1870, w: 260, h: 140, style: 'ruin' },
-      // ساختمان با حیاط داخلی (دو مستطیل با فاصله)
-      { x: 1900, y: 1600, w: 180, h: 320, style: 'ruin' },
-      { x: 2200, y: 1600, w: 180, h: 320, style: 'ruin' },
-      { x: 2080, y: 1600, w: 120, h: 120, style: 'ruin' }
-    ];
-    buildings.forEach(b => obstacles.push({ ...b, type: 'building' }));
-
-    // ===== دیوارهای شکسته (افقی/عمودی) =====
-    const walls = [
-      { x: 960,  y: 700,  w: 30, h: 260 },
-      { x: 960,  y: 700,  w: 280, h: 30 },
-      { x: 1850, y: 700,  w: 30, h: 280 },
-      { x: 1850, y: 700,  w: 240, h: 30 },
-      { x: 900,  y: 1750, w: 320, h: 30 },
-      { x: 1190, y: 1750, w: 30, h: 240 },
-      { x: 2000, y: 1750, w: 30, h: 260 },
-      { x: 2000, y: 1750, w: 280, h: 30 },
-      { x: 1450, y: 700,  w: 30, h: 220 },
-      { x: 1450, y: 1500, w: 30, h: 220 }
-    ];
-    walls.forEach(w => obstacles.push({ ...w, type: 'wall' }));
-
-    // ===== دیوارهای زاویه‌دار (مورب) =====
-    const angledWalls = [
-      { x: 1100, y: 900,  w: 200, h: 30, angle: 0.6 },
-      { x: 1650, y: 1000, w: 200, h: 30, angle: -0.5 },
-      { x: 700,  y: 1600, w: 220, h: 30, angle: 0.45 },
-      { x: 2000, y: 1950, w: 220, h: 30, angle: -0.7 },
-      { x: 1500, y: 2300, w: 240, h: 30, angle: 0.3 }
-    ];
-    angledWalls.forEach(w => obstacles.push({ ...w, type: 'angledWall' }));
-
-    // ===== ماشین‌های خرابه =====
-    const cars = [
-      { x: 900,  y: 1450, w: 90, h: 46, angle: 0.2 },
-      { x: 1600, y: 1350, w: 90, h: 46, angle: -0.4 },
-      { x: 1250, y: 1850, w: 90, h: 46, angle: 0.1 },
-      { x: 2050, y: 850,  w: 90, h: 46, angle: -0.2 },
-      { x: 600,  y: 1950, w: 90, h: 46, angle: 0.35 },
-      { x: 1750, y: 2200, w: 90, h: 46, angle: -0.15 }
-    ];
-    cars.forEach(c => obstacles.push({ ...c, type: 'car', angle: c.angle }));
-
-    // ===== ستون‌های فلزی =====
-    for (let i = 0; i < 16; i++) {
-      const x = 250 + rng() * (WORLD - 500);
-      const y = 250 + rng() * (WORLD - 500);
-      let inside = false;
-      for (const o of obstacles) {
-        if (o.type === 'building' && x > o.x - 40 && x < o.x + o.w + 40 && y > o.y - 40 && y < o.y + o.h + 40) {
-          inside = true; break;
-        }
-      }
-      if (inside) continue;
-      obstacles.push({ x, y, w: 44, h: 44, type: 'pillar' });
-    }
-
-    // ===== تیرهای چوبی افتاده =====
-    for (let i = 0; i < 10; i++) {
-      const x = 200 + rng() * (WORLD - 400);
-      const y = 200 + rng() * (WORLD - 400);
-      let inside = false;
-      for (const o of obstacles) {
-        if (o.type === 'building' && x > o.x - 60 && x < o.x + o.w + 60 && y > o.y - 60 && y < o.y + o.h + 60) {
-          inside = true; break;
-        }
-      }
-      if (inside) continue;
-      obstacles.push({ x, y, w: 120, h: 16, angle: rng() * Math.PI, type: 'beam' });
-    }
-
-    // ===== آوارها =====
-    for (let i = 0; i < 30; i++) {
-      const x = 150 + rng() * (WORLD - 300);
-      const y = 150 + rng() * (WORLD - 300);
-      let inside = false;
-      for (const o of obstacles) {
-        if (o.type === 'building' && x > o.x - 50 && x < o.x + o.w + 50 && y > o.y - 50 && y < o.y + o.h + 50) {
-          inside = true; break;
-        }
-      }
-      if (inside) continue;
-      const r = 18 + rng() * 28;
-      obstacles.push({ x, y, w: r * 2, h: r * 2, r, type: 'rubble', rot: rng() * Math.PI });
-    }
-
-    // ===== بشکه‌های انفجاری =====
-    const barrelSpots = [
-      { x: 960, y: 640 }, { x: 1460, y: 760 }, { x: 1880, y: 1180 },
-      { x: 900, y: 1720 }, { x: 2100, y: 1860 }, { x: 1300, y: 1300 },
-      { x: 1700, y: 1300 }, { x: 620, y: 1060 }, { x: 2400, y: 980 },
-      { x: 1350, y: 2300 }, { x: 600, y: 2300 }, { x: 2500, y: 2300 }
-    ];
-    barrelSpots.forEach(s => {
       barrels.push({ x: s.x, y: s.y, r: 16, hp: 30, alive: true, explodeTimer: 0 });
     });
   }
 
-  // ===== برخورد =====
   function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
     const nx = Math.max(rx, Math.min(cx, rx + rw));
     const ny = Math.max(ry, Math.min(cy, ry + rh));
@@ -782,7 +488,6 @@
     return dx * dx + dy * dy < cr * cr;
   }
 
-  // برخورد با مستطیل چرخیده (برای دیوار مورب، ماشین، تیر)
   function circleRotatedRectCollide(cx, cy, cr, rx, ry, rw, rh, angle) {
     const cxx = rx + rw / 2, cyy = ry + rh / 2;
     const dx = cx - cxx, dy = cy - cyy;
@@ -838,292 +543,90 @@
   function showToast(msg, color) {
     const el = document.getElementById('toast');
     el.textContent = msg;
-    eiv>
-  <div id="joinCodeBlock" style="display:none;">
-    <p class="subtitle">کد ۴ رقمی اتاق را وارد کن:</p>
-    <input type="text" id="joinCodeInput" class="field codeInput" maxlength="4" inputmode="numeric" placeholder="----">
-    <div class="btnRow">
-      <button class="btn" id="joinConfirmBtn">اتصال</button>
-    </div>
-  </div>
-  <div class="statusLine waiting" id="lobbyStatus">در حال آماده‌سازی...</div>
-  <div class="btnRow">
-    <button class="btn small secondary" id="cancelLobbyBtn">بازگشت</button>
-  </div>
-</div>
-
-<!-- ===== End Screen ===== -->
-<div id="endScreen">
-  <h1 id="endTitle">نبرد تمام شد</h1>
-  <div id="endStats"></div>
-  <button class="btn" id="restartBtn">دوباره بجنگ</button>
-</div>
-
-<script>
-(() => {
-  'use strict';
-
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-  const minimap = document.getElementById('minimap');
-  const mctx = minimap.getContext('2d');
-
-  let W = window.innerWidth, H = window.innerHeight;
-  canvas.width = W; canvas.height = H;
-
-  const WORLD = 2400;
-  const CENTER = WORLD / 2;
-  const PEER_PREFIX = 'ruined-city-';
-
-  // ===== تشخیص موبایل =====
-  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  let touchControlsActive = false;
-
-  // ===== PRNG قطعی =====
-  function mulberry32(a) {
-    return function() {
-      a |= 0; a = a + 0x6D2B79F5 | 0;
-      let t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  }
-
-  // ===== Hash کد اتاق به seed عددی =====
-  function hashCode(str) {
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  let MAP_SEED = 0;
-  let rng = mulberry32(1);
-
-  // ===== نقشه =====
-  let obstacles = [];
-  let barrels = [];
-  let spawnPoints = [];
-
-  function generateMap(seed) {
-    rng = mulberry32(seed);
-    obstacles = [];
-    barrels = [];
-    spawnPoints = [
-      { x: 220, y: 220 },
-      { x: WORLD - 220, y: WORLD - 220 },
-      { x: WORLD - 220, y: 220 },
-      { x: 220, y: WORLD - 220 }
-    ];
-
-    const buildings = [
-      { x: 300,  y: 300,  w: 420, h: 340 },
-      { x: 950,  y: 260,  w: 360, h: 420 },
-      { x: 1600, y: 320,  w: 480, h: 300 },
-      { x: 280,  y: 900,  w: 300, h: 480 },
-      { x: 880,  y: 900,  w: 520, h: 360 },
-      { x: 1700, y: 880,  w: 340, h: 420 },
-      { x: 320,  y: 1620, w: 440, h: 320 },
-      { x: 1000, y: 1560, w: 380, h: 420 },
-      { x: 1650, y: 1640, w: 460, h: 300 }
-    ];
-    buildings.forEach(b => obstacles.push({ ...b, type: 'building' }));
-
-    const walls = [
-      { x: 760,  y: 700,  w: 30, h: 220 },
-      { x: 760,  y: 980,  w: 260, h: 30 },
-      { x: 1450, y: 700,  w: 30, h: 240 },
-      { x: 1450, y: 700,  w: 200, h: 30 },
-      { x: 700,  y: 1380, w: 280, h: 30 },
-      { x: 950,  y: 1380, w: 30, h: 200 },
-      { x: 1500, y: 1380, w: 30, h: 220 },
-      { x: 1500, y: 1380, w: 240, h: 30 },
-      { x: 1150, y: 700,  w: 30, h: 180 },
-      { x: 1150, y: 1180, w: 30, h: 180 }
-    ];
-    walls.forEach(w => obstacles.push({ ...w, type: 'wall' }));
-
-    for (let i = 0; i < 14; i++) {
-      const x = 200 + rng() * (WORLD - 400);
-      const y = 200 + rng() * (WORLD - 400);
-      let inside = false;
-      for (const o of obstacles) {
-        if (o.type === 'building' && x > o.x - 40 && x < o.x + o.w + 40 && y > o.y - 40 && y < o.y + o.h + 40) {
-          inside = true; break;
-        }
-      }
-      if (inside) continue;
-      obstacles.push({ x, y, w: 46, h: 46, type: 'pillar' });
-    }
-
-    for (let i = 0; i < 22; i++) {
-      const x = 150 + rng() * (WORLD - 300);
-      const y = 150 + rng() * (WORLD - 300);
-      let inside = false;
-      for (const o of obstacles) {
-        if (o.type === 'building' && x > o.x - 50 && x < o.x + o.w + 50 && y > o.y - 50 && y < o.y + o.h + 50) {
-          inside = true; break;
-        }
-      }
-      if (inside) continue;
-      const r = 18 + rng() * 26;
-      obstacles.push({ x, y, w: r * 2, h: r * 2, r, type: 'rubble', rot: rng() * Math.PI });
-    }
-
-    const barrelSpots = [
-      { x: 760, y: 640 }, { x: 1160, y: 760 }, { x: 1480, y: 1180 },
-      { x: 700, y: 1320 }, { x: 1700, y: 1360 }, { x: 1000, y: 1000 },
-      { x: 1300, y: 1000 }, { x: 520, y: 860 }, { x: 1900, y: 780 }
-    ];
-    barrelSpots.forEach(s => {
-      barrels.push({ x: s.x, y: s.y, r: 16, hp: 30, alive: true, explodeTimer: 0 });
-    });
-  }
-
-  function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
-    const nx = Math.max(rx, Math.min(cx, rx + rw));
-    const ny = Math.max(ry, Math.min(cy, ry + rh));
-    const dx = cx - nx, dy = cy - ny;
-    return dx * dx + dy * dy < cr * cr;
-  }
-
-  function moveWithCollision(ent, dx, dy) {
-    ent.x += dx;
-    for (const o of obstacles) {
-      if (o.type === 'rubble') {
-        if (circleRectCollide(ent.x, ent.y, ent.r, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)) {
-          ent.x -= dx; break;
-        }
-      } else {
-        if (circleRectCollide(ent.x, ent.y, ent.r, o.x, o.y, o.w, o.h)) {
-          ent.x -= dx; break;
-        }
-      }
-    }
-    ent.y += dy;
-    for (const o of obstacles) {
-      if (o.type === 'rubble') {
-        if (circleRectCollide(ent.x, ent.y, ent.r, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)) {
-          ent.y -= dy; break;
-        }
-      } else {
-        if (circleRectCollide(ent.x, ent.y, ent.r, o.x, o.y, o.w, o.h)) {
-          ent.y -= dy; break;
-        }
-      }
-    }
-    ent.x = Math.max(ent.r, Math.min(WORLD - ent.r, ent.x));
-    ent.y = Math.max(ent.r, Math.min(WORLD - ent.r, ent.y));
-  }
-
-  // ===== شبکه (PeerJS) =====
-  let peer = null;
-  let conn = null;
-  let isHost = false;
-  let roomCode = null;
-  let myId = 'p_' + Math.random().toString(36).slice(2, 10);
-  let myName = 'سرباز';
-  let enemyState = null;
-  let enemyConn = null;
-  let lastEnemySeen = 0;
-  let connected = false;
-
-  function setLobbyStatus(msg, cls) {
-    const el = document.getElementById('lobbyStatus');
-    el.textContent = msg;
-    el.className = 'statusLine ' + (cls || 'waiting');
-  }
-
-  function showToast(msg, color) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
     el.style.color = color || '#ffd27a';
     el.style.borderColor = color || '#ff8a3a';
     el.style.display = 'block';
     clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.display = 'none'; }, 2000);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 2500);
   }
 
-  // ===== ساخت اتاق =====
-  function createRoom() {
-    myName = (document.getElementById('nameInput').value.trim() || 'سرباز').slice(0, 12);
+  function openLobby(title, mode) {
     document.getElementById('startScreen').style.display = 'none';
     document.getElementById('lobbyScreen').style.display = 'flex';
-    document.getElementById('lobbyTitle').textContent = 'اتاق ساخته شد';
-    document.getElementById('roomCodeBlock').style.display = 'block';
-    document.getElementById('joinCodeBlock').style.display = 'none';
+    document.getElementById('lobbyTitle').textContent = title;
+    document.getElementById('roomCodeBlock').style.display = mode === 'host' ? 'block' : 'none';
+    document.getElementById('joinCodeBlock').style.display = mode === 'join' ? 'block' : 'none';
+  }
+
+  function createRoom() {
+    myName = (document.getElementById('nameInput').value.trim() || 'سرباز').slice(0, 12);
+    openLobby('اتاق ساخته شد', 'host');
     document.getElementById('roomCode').textContent = '----';
-    setLobbyStatus('در حال ساخت اتاق...', 'waiting');
+    setLobbyStatus('در حال آماده‌سازی...', 'waiting');
+
+    if (typeof window.Peer !== 'function') {
+      setLobbyStatus('❌ فایل peerjs.min.js پیدا نشد. آن را کنار HTML بگذار.', 'error');
+      return;
+    }
 
     isHost = true;
     roomCode = String(1000 + Math.floor(Math.random() * 9000));
     document.getElementById('roomCode').textContent = roomCode;
 
-    // seed نقشه از کد اتاق
     MAP_SEED = hashCode('room-' + roomCode);
     generateMap(MAP_SEED);
 
-    // ساخت Peer با ID مشخص
-    const peerId = PEER_PREFIX + roomCode;
-    if (peer) { try { peer.destroy(); } catch (e) {} }
-    peer = new Peer(peerId, { debug: 0 });
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    conn = null; enemyConn = null; connected = false;
 
-    peer.on('open', (id) => {
-      setLobbyStatus('اتاق آماده است. منتظر حریف...', 'waiting');
+    const peerId = PEER_PREFIX + roomCode;
+    try {
+      peer = new window.Peer(peerId, { debug: 0 });
+    } catch (err) {
+      setLobbyStatus('❌ خطا در ساخت Peer: ' + err.message, 'error');
+      return;
+    }
+
+    let opened = false;
+    const openTimeout = setTimeout(() => {
+      if (!opened) {
+        setLobbyStatus('❌ اتصال به سرور PeerJS قطع است. (timeout) اینترنت یا فیلترشکن را بررسی کن.', 'error');
+      }
+    }, 10000);
+
+    peer.on('open', () => {
+      opened = true;
+      clearTimeout(openTimeout);
+      setLobbyStatus('✅ اتاق آماده است. کد را به دوستت بده. منتظر حریف...', 'waiting');
     });
 
     peer.on('connection', (c) => {
       if (conn) { try { c.close(); } catch (e) {} return; }
-      conn = c;
-      enemyConn = c;
-      setupConnection(c, false);
+      conn = c; enemyConn = c;
+      setupConnection(c);
     });
 
     peer.on('error', (err) => {
       console.error('Peer error:', err);
+      clearTimeout(openTimeout);
+      let msg = 'خطای شبکه: ' + (err.message || err.type || 'نامشخص');
       if (err.type === 'unavailable-id') {
-        setLobbyStatus('این کد قبلاً استفاده شده. دوباره تلاش کن...', 'error');
-        setTimeout(() => {
-          roomCode = String(1000 + Math.floor(Math.random() * 9000));
-          document.getElementById('roomCode').textContent = roomCode;
-          MAP_SEED = hashCode('room-' + roomCode);
-          generateMap(MAP_SEED);
-          try { peer.destroy(); } catch (e) {}
-          peer = new Peer(PEER_PREFIX + roomCode, { debug: 0 });
-          bindHostEvents();
-        }, 1200);
-      } else {
-        setLobbyStatus('خطا: ' + (err.message || err.type), 'error');
+        msg = '⚠️ این کد قبلاً استفاده شده. کد جدید ساخته می‌شود...';
+        setLobbyStatus(msg, 'error');
+        setTimeout(() => createRoom(), 1000);
+        return;
+      } else if (err.type === 'server-error') {
+        msg = '❌ سرور PeerJS پاسخ نمی‌دهد.';
+      } else if (err.type === 'network') {
+        msg = '❌ خطای شبکه. اتصال اینترنت را بررسی کن.';
       }
+      setLobbyStatus(msg, 'error');
     });
   }
 
-  function bindHostEvents() {
-    peer.on('open', () => setLobbyStatus('اتاق آماده است. منتظر حریف...', 'waiting'));
-    peer.on('connection', (c) => {
-      if (conn) { try { c.close(); } catch (e) {} return; }
-      conn = c; enemyConn = c;
-      setupConnection(c, false);
-    });
-    peer.on('error', (err) => {
-      if (err.type === 'unavailable-id') {
-        setLobbyStatus('این کد قبلاً استفاده شده. دوباره تلاش کن...', 'error');
-      } else {
-        setLobbyStatus('خطا: ' + (err.message || err.type), 'error');
-      }
-    });
-  }
-
-  // ===== ورود به اتاق =====
   function joinRoom() {
     myName = (document.getElementById('nameInput').value.trim() || 'سرباز').slice(0, 12);
-    document.getElementById('startScreen').style.display = 'none';
-    document.getElementById('lobbyScreen').style.display = 'flex';
-    document.getElementById('lobbyTitle').textContent = 'ورود به اتاق';
-    document.getElementById('roomCodeBlock').style.display = 'none';
-    document.getElementById('joinCodeBlock').style.display = 'block';
+    openLobby('ورود به اتاق', 'join');
     setLobbyStatus('کد اتاق را وارد کن', 'waiting');
     document.getElementById('joinCodeInput').value = '';
     document.getElementById('joinCodeInput').focus();
@@ -1135,6 +638,11 @@
       setLobbyStatus('کد باید ۴ رقم باشد', 'error');
       return;
     }
+    if (typeof window.Peer !== 'function') {
+      setLobbyStatus('❌ فایل peerjs.min.js پیدا نشد. آن را کنار HTML بگذار.', 'error');
+      return;
+    }
+
     roomCode = code;
     isHost = false;
     MAP_SEED = hashCode('room-' + roomCode);
@@ -1142,50 +650,80 @@
 
     setLobbyStatus('در حال اتصال به اتاق ' + code + '...', 'waiting');
 
-    if (peer) { try { peer.destroy(); } catch (e) {} }
-    peer = new Peer(null, { debug: 0 });
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    conn = null; enemyConn = null; connected = false;
+
+    try {
+      peer = new window.Peer(null, { debug: 0 });
+    } catch (err) {
+      setLobbyStatus('❌ خطا در ساخت Peer: ' + err.message, 'error');
+      return;
+    }
+
+    let opened = false;
+    const openTimeout = setTimeout(() => {
+      if (!opened) {
+        setLobbyStatus('❌ اتصال به سرور PeerJS قطع است. (timeout) اینترنت یا فیلترشکن را بررسی کن.', 'error');
+      }
+    }, 10000);
 
     peer.on('open', () => {
-      conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
-      enemyConn = conn;
-      setupConnection(conn, true);
+      opened = true;
+      clearTimeout(openTimeout);
+      setLobbyStatus('به سرور وصل شد. در حال اتصال به میزبان...', 'waiting');
+      try {
+        conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+        enemyConn = conn;
+        setupConnection(conn);
+      } catch (err) {
+        setLobbyStatus('❌ خطا در اتصال: ' + err.message, 'error');
+      }
     });
 
     peer.on('error', (err) => {
       console.error('Peer error:', err);
+      clearTimeout(openTimeout);
+      let msg = 'خطا: ' + (err.message || err.type);
       if (err.type === 'peer-unavailable') {
-        setLobbyStatus('اتاقی با این کد پیدا نشد', 'error');
-      } else {
-        setLobbyStatus('خطا: ' + (err.message || err.type), 'error');
+        msg = '❌ اتاقی با کد ' + roomCode + ' پیدا نشد. مطمئن شو میزبان هنوز آنلاین است.';
+      } else if (err.type === 'network') {
+        msg = '❌ خطای شبکه. اینترنت را بررسی کن.';
+      } else if (err.type === 'server-error') {
+        msg = '❌ سرور PeerJS پاسخ نمی‌دهد.';
       }
+      setLobbyStatus(msg, 'error');
     });
   }
 
-  // ===== راه‌اندازی اتصال =====
-  function setupConnection(c, isGuest) {
+  function setupConnection(c) {
+    let connTimeout = setTimeout(() => {
+      if (!connected) {
+        setLobbyStatus('❌ اتصال به میزبان برقرار نشد. (timeout)', 'error');
+      }
+    }, 8000);
+
     c.on('open', () => {
+      clearTimeout(connTimeout);
       connected = true;
-      setLobbyStatus('متصل شد! در حال شروع نبرد...', 'connected');
-      // ارسال معرفی
-      c.send({ type: 'hello', name: myName, id: myId });
+      setLobbyStatus('✅ متصل شد! در حال شروع نبرد...', 'connected');
+      try { c.send({ type: 'hello', name: myName, id: myId }); } catch (e) {}
       setTimeout(() => {
         document.getElementById('lobbyScreen').style.display = 'none';
         startGame();
       }, 800);
     });
-
-    c.on('data', (data) => {
-      handleNetData(data);
-    });
-
+    c.on('data', (data) => handleNetData(data));
     c.on('close', () => {
       connected = false;
-      setLobbyStatus('اتصال قطع شد', 'error');
-      showToast('⚠️ اتصال حریف قطع شد', '#ff6b5a');
+      if (running) {
+        showToast('⚠️ اتصال حریف قطع شد', '#ff6b5a');
+      } else {
+        setLobbyStatus('اتصال قطع شد', 'error');
+      }
     });
-
     c.on('error', (err) => {
       console.error('Conn error:', err);
+      clearTimeout(connTimeout);
       setLobbyStatus('خطای اتصال: ' + (err.message || err.type), 'error');
     });
   }
@@ -1195,19 +733,14 @@
     if (d.type === 'hello') {
       if (d.id === myId) return;
       if (!enemyState) {
-        enemyState = {
-          id: d.id, name: d.name, x: 0, y: 0, angle: 0,
-          hp: 100, alive: true, bullets: []
-        };
+        enemyState = { id: d.id, name: d.name, x: 0, y: 0, angle: 0, hp: 100, alive: true, bullets: [] };
       } else {
         enemyState.name = d.name;
       }
       lastEnemySeen = performance.now();
-      // ارسال hello متقابل
-      if (conn && conn.open) conn.send({ type: 'hello', name: myName, id: myId });
+      if (conn && conn.open) { try { conn.send({ type: 'hello', name: myName, id: myId }); } catch (e) {} }
       return;
     }
-
     if (d.type === 'state') {
       if (d.id === myId) return;
       enemyState = {
@@ -1217,7 +750,6 @@
         bullets: d.bullets || []
       };
       lastEnemySeen = performance.now();
-      // گلوله‌های جدید حریف
       if (d.bullets && d.bullets.length) {
         for (const eb of d.bullets) {
           enemyBullets.push({ ...eb, ownerName: d.name });
@@ -1225,21 +757,15 @@
       }
       return;
     }
-
     if (d.type === 'hit') {
       if (d.to === myId && player && player.alive) {
         player.takeDamage(d.dmg, d.fromName || 'حریف');
       }
       return;
     }
-
     if (d.type === 'barrel') {
-      // انفجار بشکه‌ای که حریف زده
       const br = barrels.find(b => b.alive && Math.hypot(b.x - d.x, b.y - d.y) < 30);
-      if (br) {
-        br.alive = false;
-        br.explodeTimer = 0.05;
-      }
+      if (br) { br.alive = false; br.explodeTimer = 0.05; }
       return;
     }
   }
@@ -1250,7 +776,7 @@
     }
   }
 
-  // ===== وضعیت =====
+  // ===== وضعیت بازی =====
   let running = false;
   let paused = false;
   let lastTime = 0;
@@ -1271,7 +797,6 @@
 
   let camera = { x: 0, y: 0, zoom: 1 };
 
-  // ===== سرباز =====
   class Soldier {
     constructor(x, y, color, name, isLocal) {
       this.x = x; this.y = y;
@@ -1293,7 +818,6 @@
       this.respawnTimer = 0;
       this.muzzleFlash = 0;
     }
-
     update(dt) {
       if (!this.alive) {
         this.respawnTimer -= dt;
@@ -1303,33 +827,23 @@
       this.fireCooldown = Math.max(0, this.fireCooldown - dt);
       this.hitFlash = Math.max(0, this.hitFlash - dt * 4);
       this.muzzleFlash = Math.max(0, this.muzzleFlash - dt * 12);
-
       if (this.reloading) {
         this.reloadTimer -= dt;
         if (this.reloadTimer <= 0) { this.reloading = false; this.ammo = this.maxAmmo; }
       }
-
       if (this.isLocal) this.handleInput(dt);
     }
-
     handleInput(dt) {
       let dx = 0, dy = 0;
       if (keys['w'] || keys['arrowup']) dy -= 1;
       if (keys['s'] || keys['arrowdown']) dy += 1;
       if (keys['a'] || keys['arrowleft']) dx -= 1;
       if (keys['d'] || keys['arrowright']) dx += 1;
-
-      // جوی‌استیک حرکت
-      if (moveVec.x !== 0 || moveVec.y !== 0) {
-        dx = moveVec.x; dy = moveVec.y;
-      }
-
+      if (moveVec.x !== 0 || moveVec.y !== 0) { dx = moveVec.x; dy = moveVec.y; }
       const len = Math.hypot(dx, dy);
       if (len > 0) { dx /= len; dy /= len; this.walkPhase += dt * 10; }
       const sp = (keys['shift'] ? this.speed * 1.45 : this.speed);
       moveWithCollision(this, dx * sp * dt, dy * sp * dt);
-
-      // زاویه
       if (touchControlsActive) {
         this.angle = aimAngle;
       } else {
@@ -1337,14 +851,9 @@
         const wmy = (mouse.y - H / 2) / camera.zoom + camera.y;
         this.angle = Math.atan2(wmy - this.y, wmx - this.x);
       }
-
-      // شلیک
       const wantFire = mouse.down || fireHeld;
-      if (wantFire && this.fireCooldown <= 0 && !this.reloading && this.ammo > 0) {
-        this.fire();
-      }
+      if (wantFire && this.fireCooldown <= 0 && !this.reloading && this.ammo > 0) this.fire();
     }
-
     fire() {
       this.ammo--;
       this.fireCooldown = 0.12;
@@ -1362,13 +871,11 @@
       spawnMuzzleParticles(mx, my, a);
       if (this.ammo <= 0) this.startReload();
     }
-
     startReload() {
       if (this.reloading) return;
       this.reloading = true;
       this.reloadTimer = 1.6;
     }
-
     takeDamage(dmg, fromName) {
       if (!this.alive) return;
       this.hp -= dmg;
@@ -1383,7 +890,6 @@
         if (this.isLocal) showToast('💀 تو کشته شدی! ریسپاون تا ۳ ثانیه...', '#ff6b5a');
       }
     }
-
     respawn() {
       let sp = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
       if (enemyState) {
@@ -1484,19 +990,11 @@
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
-  // ===== شروع بازی =====
   function startGame() {
-    let sp = spawnPoints[0];
-    if (isHost) {
-      sp = spawnPoints[0]; // مهمان در نقطه مقابل
-    } else {
-      sp = spawnPoints[1];
-    }
-
+    const sp = isHost ? spawnPoints[0] : spawnPoints[1];
     player = new Soldier(sp.x, sp.y, isHost ? '#7ad0ff' : '#7aff9a', myName, true);
     bullets = []; enemyBullets = []; particles = []; explosions = [];
     killFeedItems = []; gameTime = 0;
-
     camera.x = player.x; camera.y = player.y; camera.zoom = 1;
     mouse.x = W / 2; mouse.y = H / 2; mouse.down = false;
     moveVec.x = 0; moveVec.y = 0; aimAngle = 0; fireHeld = false;
@@ -1507,32 +1005,22 @@
     running = true; paused = false;
     lastTime = performance.now();
 
-    // فعال‌سازی کنترل لمسی روی موبایل
     if (isTouchDevice) {
       touchControlsActive = true;
       document.getElementById('touchControls').classList.add('active');
     }
-
     requestAnimationFrame(loop);
   }
 
-  // ===== به‌روزرسانی گلوله‌ها =====
   function updateBullets(dt) {
     for (const b of bullets) {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.life -= dt;
-
-      let hit = false;
-      for (const o of obstacles) {
-        if (o.type === 'rubble') {
-          if (circleRectCollide(b.x, b.y, b.r, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)) { hit = true; break; }
-        } else {
-          if (circleRectCollide(b.x, b.y, b.r, o.x, o.y, o.w, o.h)) { hit = true; break; }
-        }
+      if (collidesAt({ r: b.r }, b.x, b.y)) {
+        spawnHitParticles(b.x, b.y, '#d0c0a0');
+        b.life = 0; continue;
       }
-      if (hit) { spawnHitParticles(b.x, b.y, '#d0c0a0'); b.life = 0; continue; }
-
       for (const br of barrels) {
         if (!br.alive) continue;
         if (Math.hypot(b.x - br.x, b.y - br.y) < br.r + b.r) {
@@ -1548,7 +1036,6 @@
         }
       }
       if (b.life <= 0) continue;
-
       if (enemyState && enemyState.alive) {
         if (Math.hypot(b.x - enemyState.x, b.y - enemyState.y) < 20 + b.r) {
           sendNet({ type: 'hit', to: enemyState.id, from: myId, dmg: b.damage, fromName: myName });
@@ -1560,22 +1047,9 @@
     bullets = bullets.filter(b => b.life > 0);
 
     for (const b of enemyBullets) {
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      b.life -= dt;
-      let hit = false;
-      for (const o of obstacles) {
-        if (o.type === 'rubble') {
-          if (circleRectCollide(b.x, b.y, b.r, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)) { hit = true; break; }
-        } else {
-          if (circleRectCollide(b.x, b.y, b.r, o.x, o.y, o.w, o.h)) { hit = true; break; }
-        }
-      }
-      if (hit) { b.life = 0; continue; }
-      if (player && player.alive && Math.hypot(b.x - player.x, b.y - player.y) < player.r + b.r) {
-        // آسیب از طریق پیام hit حریف می‌آید، این فقط برای نمایش برخورد است
-        b.life = 0;
-      }
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      if (collidesAt({ r: b.r }, b.x, b.y)) { b.life = 0; continue; }
+      if (player && player.alive && Math.hypot(b.x - player.x, b.y - player.y) < player.r + b.r) b.life = 0;
     }
     enemyBullets = enemyBullets.filter(b => b.life > 0);
 
@@ -1625,37 +1099,91 @@
     camera.zoom = 1;
   }
 
-  // ===== رسم =====
   function drawGround() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#1a1612');
-    g.addColorStop(1, '#0e0c0a');
+    g.addColorStop(0, '#3a3228');
+    g.addColorStop(0.5, '#2e281f');
+    g.addColorStop(1, '#221d16');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
+  }
 
-    ctx.save();
-    ctx.translate(W / 2, H / 2);
-    ctx.scale(camera.zoom, camera.zoom);
-    ctx.translate(-camera.x, -camera.y);
-
-    ctx.strokeStyle = 'rgba(120,100,70,0.08)';
-    ctx.lineWidth = 2;
-    const step = 200;
-    const startX = Math.floor((camera.x - W / 2) / step) * step;
-    const startY = Math.floor((camera.y - H / 2) / step) * step;
-    const endX = camera.x + W / 2;
-    const endY = camera.y + H / 2;
+  function drawWorld() {
+    const step = 240;
+    const halfW = W / 2 + 100, halfH = H / 2 + 100;
+    const startX = Math.floor((camera.x - halfW) / step) * step;
+    const startY = Math.floor((camera.y - halfH) / step) * step;
+    const endX = camera.x + halfW;
+    const endY = camera.y + halfH;
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = 1;
     for (let x = startX; x < endX; x += step) {
+      for (let y = startY; y < endY; y += step) {
+        const seed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        const off = ((seed % 100) - 50) * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(x + off, y);
+        ctx.lineTo(x + off + 40, y + 40);
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,210,120,0.18)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([28, 22]);
+    for (let x = startX; x < endX; x += step * 2) {
       ctx.beginPath(); ctx.moveTo(x, startY); ctx.lineTo(x, endY); ctx.stroke();
     }
-    for (let y = startY; y < endY; y += step) {
+    for (let y = startY; y < endY; y += step * 2) {
       ctx.beginPath(); ctx.moveTo(startX, y); ctx.lineTo(endX, y); ctx.stroke();
     }
-    ctx.restore();
+    ctx.setLineDash([]);
+
+    for (const s of streets) {
+      ctx.save();
+      ctx.translate(s.cx, s.cy);
+      ctx.rotate(s.angle);
+      ctx.fillStyle = 'rgba(70,62,52,0.85)';
+      ctx.fillRect(-s.len / 2, -s.width / 2, s.len, s.width);
+      ctx.strokeStyle = 'rgba(180,150,110,0.25)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-s.len / 2, -s.width / 2, s.len, s.width);
+      ctx.strokeStyle = 'rgba(255,210,120,0.35)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([24, 20]);
+      ctx.beginPath();
+      ctx.moveTo(-s.len / 2 + 10, 0);
+      ctx.lineTo(s.len / 2 - 10, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(200,180,140,0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-s.len / 2, -s.width / 2 + 6);
+      ctx.lineTo(s.len / 2, -s.width / 2 + 6);
+      ctx.moveTo(-s.len / 2, s.width / 2 - 6);
+      ctx.lineTo(s.len / 2, s.width / 2 - 6);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const p of puddles) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = 'rgba(20,18,15,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.r, p.r * p.sx, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = 'rgba(180,150,110,0.25)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(0, 0, WORLD, WORLD);
   }
 
   function drawObstacles() {
-    const halfW = W / 2 + 100, halfH = H / 2 + 100;
+    const halfW = W / 2 + 120, halfH = H / 2 + 120;
     for (const o of obstacles) {
       if (o.x + (o.w || o.r * 2) < camera.x - halfW) continue;
       if (o.x > camera.x + halfW) continue;
@@ -1663,24 +1191,26 @@
       if (o.y > camera.y + halfH) continue;
       if (o.type === 'building') drawBuilding(o);
       else if (o.type === 'wall') drawWall(o);
+      else if (o.type === 'angledWall') drawAngledWall(o);
       else if (o.type === 'pillar') drawPillar(o);
       else if (o.type === 'rubble') drawRubble(o);
+      else if (o.type === 'car') drawCar(o);
+      else if (o.type === 'beam') drawBeam(o);
     }
   }
 
   function drawBuilding(o) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.fillRect(o.x + 8, o.y + 10, o.w, o.h);
+    ctx.fillRect(o.x + 10, o.y + 12, o.w, o.h);
     const g = ctx.createLinearGradient(o.x, o.y, o.x + o.w, o.y + o.h);
-    g.addColorStop(0, '#4a4038');
-    g.addColorStop(0.5, '#3a3028');
-    g.addColorStop(1, '#2a221c');
+    g.addColorStop(0, '#5a5048');
+    g.addColorStop(0.5, '#463c32');
+    g.addColorStop(1, '#332a22');
     ctx.fillStyle = g;
     ctx.fillRect(o.x, o.y, o.w, o.h);
-    ctx.strokeStyle = 'rgba(180,150,110,0.35)';
+    ctx.strokeStyle = 'rgba(200,170,130,0.4)';
     ctx.lineWidth = 3;
     ctx.strokeRect(o.x + 2, o.y + 2, o.w - 4, o.h - 4);
-
     ctx.save();
     ctx.beginPath(); ctx.rect(o.x, o.y, o.w, o.h); ctx.clip();
     ctx.strokeStyle = 'rgba(0,0,0,0.18)';
@@ -1692,7 +1222,6 @@
       ctx.beginPath(); ctx.moveTo(x, o.y); ctx.lineTo(x, o.y + o.h); ctx.stroke();
     }
     ctx.restore();
-
     const cols = Math.max(1, Math.floor(o.w / 90));
     const rows = Math.max(1, Math.floor(o.h / 80));
     for (let r = 0; r < rows; r++) {
@@ -1703,10 +1232,10 @@
         const wh = (o.h - 40) / rows - 16;
         ctx.fillStyle = 'rgba(15,12,10,0.85)';
         ctx.fillRect(wx, wy, ww, wh);
-        ctx.strokeStyle = 'rgba(120,100,70,0.5)';
+        ctx.strokeStyle = 'rgba(150,120,80,0.55)';
         ctx.lineWidth = 2;
         ctx.strokeRect(wx, wy, ww, wh);
-        ctx.strokeStyle = 'rgba(160,200,220,0.25)';
+        ctx.strokeStyle = 'rgba(180,220,240,0.28)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(wx + ww * 0.2, wy);
@@ -1715,7 +1244,6 @@
         ctx.stroke();
       }
     }
-
     const seed = (o.x * 13 + o.y * 7) % 1000;
     const cr = mulberry32(seed);
     ctx.strokeStyle = 'rgba(0,0,0,0.4)';
@@ -1744,13 +1272,13 @@
 
   function drawWall(o) {
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(o.x + 5, o.y + 6, o.w, o.h);
+    ctx.fillRect(o.x + 6, o.y + 7, o.w, o.h);
     const g = ctx.createLinearGradient(o.x, o.y, o.x, o.y + o.h);
-    g.addColorStop(0, '#5a4a3a');
-    g.addColorStop(1, '#3a2e24');
+    g.addColorStop(0, '#6a5a4a');
+    g.addColorStop(1, '#463a2e');
     ctx.fillStyle = g;
     ctx.fillRect(o.x, o.y, o.w, o.h);
-    ctx.strokeStyle = 'rgba(180,150,110,0.3)';
+    ctx.strokeStyle = 'rgba(200,170,130,0.35)';
     ctx.lineWidth = 2;
     ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
     ctx.strokeStyle = 'rgba(0,0,0,0.25)';
@@ -1767,17 +1295,39 @@
     }
   }
 
+  function drawAngledWall(o) {
+    ctx.save();
+    ctx.translate(o.x + o.w / 2, o.y + o.h / 2);
+    ctx.rotate(o.angle || 0);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(-o.w / 2 + 6, -o.h / 2 + 7, o.w, o.h);
+    const g = ctx.createLinearGradient(0, -o.h / 2, 0, o.h / 2);
+    g.addColorStop(0, '#6a5a4a');
+    g.addColorStop(1, '#463a2e');
+    ctx.fillStyle = g;
+    ctx.fillRect(-o.w / 2, -o.h / 2, o.w, o.h);
+    ctx.strokeStyle = 'rgba(200,170,130,0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-o.w / 2 + 1, -o.h / 2 + 1, o.w - 2, o.h - 2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1;
+    for (let x = -o.w / 2 + 20; x < o.w / 2; x += 20) {
+      ctx.beginPath(); ctx.moveTo(x, -o.h / 2); ctx.lineTo(x, o.h / 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawPillar(o) {
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath(); ctx.arc(o.x + o.w / 2 + 5, o.y + o.h / 2 + 6, o.w / 2, 0, Math.PI * 2); ctx.fill();
     const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.arc(cx + 5, cy + 6, o.w / 2, 0, Math.PI * 2); ctx.fill();
     const g = ctx.createRadialGradient(cx - 8, cy - 8, 4, cx, cy, o.w / 2);
-    g.addColorStop(0, '#6a5a48');
-    g.addColorStop(0.7, '#4a3e30');
-    g.addColorStop(1, '#2a2218');
+    g.addColorStop(0, '#7a6a58');
+    g.addColorStop(0.7, '#5a4e40');
+    g.addColorStop(1, '#332a20');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(cx, cy, o.w / 2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(180,150,110,0.35)';
+    ctx.strokeStyle = 'rgba(200,170,130,0.4)';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.strokeStyle = 'rgba(0,0,0,0.4)';
@@ -1802,7 +1352,7 @@
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#4a4038';
+    ctx.fillStyle = '#5a4e40';
     ctx.beginPath();
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
@@ -1811,8 +1361,61 @@
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(180,150,110,0.25)';
+    ctx.strokeStyle = 'rgba(200,170,130,0.3)';
     ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCar(o) {
+    ctx.save();
+    ctx.translate(o.x + o.w / 2, o.y + o.h / 2);
+    ctx.rotate(o.angle || 0);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(-o.w / 2 + 5, -o.h / 2 + 6, o.w, o.h);
+    const g = ctx.createLinearGradient(0, -o.h / 2, 0, o.h / 2);
+    g.addColorStop(0, '#5a7a8a');
+    g.addColorStop(0.5, '#3e5a68');
+    g.addColorStop(1, '#263a44');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-o.w / 2, -o.h / 2, o.w, o.h, 8);
+    else ctx.rect(-o.w / 2, -o.h / 2, o.w, o.h);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(20,30,40,0.85)';
+    ctx.fillRect(-o.w / 2 + 12, -o.h / 2 + 6, o.w * 0.28, o.h - 12);
+    ctx.fillRect(o.w / 2 - 36, -o.h / 2 + 6, o.w * 0.28, o.h - 12);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.arc(-o.w / 2 + 14, -o.h / 2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(o.w / 2 - 14, -o.h / 2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-o.w / 2 + 14, o.h / 2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(o.w / 2 - 14, o.h / 2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-10, -o.h / 2 + 4);
+    ctx.lineTo(4, o.h / 2 - 4);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBeam(o) {
+    ctx.save();
+    ctx.translate(o.x + o.w / 2, o.y + o.h / 2);
+    ctx.rotate(o.angle || 0);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(-o.w / 2 + 4, -o.h / 2 + 5, o.w, o.h);
+    const g = ctx.createLinearGradient(0, -o.h / 2, 0, o.h / 2);
+    g.addColorStop(0, '#8a6a4a');
+    g.addColorStop(1, '#4e3a28');
+    ctx.fillStyle = g;
+    ctx.fillRect(-o.w / 2, -o.h / 2, o.w, o.h);
+    ctx.strokeStyle = 'rgba(200,170,130,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-o.w / 2 + 1, -o.h / 2 + 1, o.w - 2, o.h - 2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.moveTo(-o.w / 2, 0); ctx.lineTo(o.w / 2, 0);
     ctx.stroke();
     ctx.restore();
   }
@@ -1852,17 +1455,13 @@
       ctx.restore();
       return;
     }
-
     const r = s.r;
     const bob = Math.sin(s.walkPhase) * 2;
-
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath(); ctx.ellipse(s.x + 2, s.y + 6, r * 0.95, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
-
     ctx.save();
     ctx.translate(s.x, s.y + bob);
     ctx.rotate(s.angle);
-
     const legSwing = Math.sin(s.walkPhase) * 6;
     ctx.strokeStyle = '#2a2218';
     ctx.lineWidth = 6;
@@ -1871,7 +1470,6 @@
     ctx.moveTo(-4, -6); ctx.lineTo(-4 + legSwing, -14);
     ctx.moveTo(-4, 6); ctx.lineTo(-4 - legSwing, 14);
     ctx.stroke();
-
     const bodyGrad = ctx.createLinearGradient(-8, -10, 8, 10);
     bodyGrad.addColorStop(0, isEnemy ? '#7a3a2a' : '#3a5a6a');
     bodyGrad.addColorStop(1, isEnemy ? '#4a2018' : '#1a2e3a');
@@ -1882,19 +1480,16 @@
     ctx.strokeStyle = 'rgba(0,0,0,0.5)';
     ctx.lineWidth = 2;
     ctx.stroke();
-
     ctx.strokeStyle = '#2a2218';
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(2, -8); ctx.lineTo(14, -2);
     ctx.moveTo(2, 8); ctx.lineTo(14, 2);
     ctx.stroke();
-
     ctx.fillStyle = '#1a1a1a';
     ctx.fillRect(10, -3, 22, 6);
     ctx.fillStyle = '#3a3a3a';
     ctx.fillRect(26, -4, 8, 8);
-
     const headGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, r * 0.6);
     headGrad.addColorStop(0, isEnemy ? '#9a5a3a' : '#5a8a9a');
     headGrad.addColorStop(1, isEnemy ? '#5a2a1a' : '#2a4a5a');
@@ -1903,10 +1498,8 @@
     ctx.strokeStyle = 'rgba(0,0,0,0.5)';
     ctx.lineWidth = 2;
     ctx.stroke();
-
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.beginPath(); ctx.arc(4, 0, r * 0.28, -0.6, 0.6); ctx.fill();
-
     if (s.muzzleFlash > 0) {
       ctx.fillStyle = `rgba(255,210,120,${s.muzzleFlash})`;
       ctx.beginPath();
@@ -1917,14 +1510,11 @@
       ctx.closePath();
       ctx.fill();
     }
-
     ctx.restore();
-
     if (s.hitFlash > 0) {
       ctx.fillStyle = `rgba(255,80,60,${s.hitFlash * 0.5})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, r + 4, 0, Math.PI * 2); ctx.fill();
     }
-
     if (s !== player) {
       const bw = 40, bh = 5;
       const bx = s.x - bw / 2, by = s.y - r - 14;
@@ -1984,14 +1574,28 @@
   function drawMinimap() {
     const size = minimap.width;
     mctx.clearRect(0, 0, size, size);
-    mctx.fillStyle = 'rgba(15,12,10,0.85)';
+    mctx.fillStyle = 'rgba(20,16,12,0.85)';
     mctx.fillRect(0, 0, size, size);
     const scale = size / WORLD;
-
+    for (const s of streets) {
+      mctx.save();
+      mctx.translate(s.cx * scale, s.cy * scale);
+      mctx.rotate(s.angle);
+      mctx.fillStyle = 'rgba(120,105,85,0.35)';
+      mctx.fillRect(-s.len * scale / 2, -s.width * scale / 2, s.len * scale, s.width * scale);
+      mctx.restore();
+    }
     for (const o of obstacles) {
       if (o.type === 'building' || o.type === 'wall' || o.type === 'pillar') {
-        mctx.fillStyle = 'rgba(120,100,70,0.6)';
+        mctx.fillStyle = 'rgba(140,115,80,0.7)';
         mctx.fillRect(o.x * scale, o.y * scale, o.w * scale, o.h * scale);
+      } else if (o.type === 'angledWall' || o.type === 'car' || o.type === 'beam') {
+        mctx.save();
+        mctx.translate((o.x + o.w / 2) * scale, (o.y + o.h / 2) * scale);
+        mctx.rotate(o.angle || 0);
+        mctx.fillStyle = 'rgba(140,115,80,0.65)';
+        mctx.fillRect(-o.w * scale / 2, -o.h * scale / 2, o.w * scale, o.h * scale);
+        mctx.restore();
       }
     }
     for (const br of barrels) {
@@ -2041,7 +1645,6 @@
     }
   }
 
-  // ===== حلقه اصلی =====
   let frameCount = 0, fpsTimer = 0;
 
   function loop(now) {
@@ -2057,7 +1660,6 @@
     updateParticles(dt);
     updateCamera(dt);
 
-    // انتشار وضعیت
     if (player && conn && conn.open) {
       sendNet({
         type: 'state',
@@ -2079,6 +1681,7 @@
     ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x, -camera.y);
 
+    drawWorld();
     drawObstacles();
     drawBarrels();
     drawBullets();
@@ -2098,6 +1701,13 @@
 
     ctx.restore();
 
+    const lightGrad = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
+    lightGrad.addColorStop(0, 'rgba(255,220,160,0.08)');
+    lightGrad.addColorStop(0.5, 'rgba(255,180,100,0.03)');
+    lightGrad.addColorStop(1, 'rgba(0,0,0,0.25)');
+    ctx.fillStyle = lightGrad;
+    ctx.fillRect(0, 0, W, H);
+
     drawMinimap();
     updateHUD();
 
@@ -2106,16 +1716,14 @@
       document.getElementById('fps').textContent = `FPS: ${frameCount}`;
       frameCount = 0; fpsTimer = 0;
     }
-
     requestAnimationFrame(loop);
   }
 
-  // ===== ورودی دسکتاپ =====
+  // ===== ورودی =====
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) {
-      keys[k] = true;
-      e.preventDefault();
+      keys[k] = true; e.preventDefault();
     }
     if (k === 'shift') keys['shift'] = true;
     if (k === 'r' && player && player.alive) player.startReload();
@@ -2134,12 +1742,10 @@
   canvas.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  // ===== کنترل لمسی =====
   function bindStick(stickEl, knobEl, onMove, onEnd) {
     let active = false;
     let centerX = 0, centerY = 0;
     let touchId = null;
-
     function start(e) {
       const t = e.changedTouches ? e.changedTouches[0] : e;
       touchId = t.identifier;
@@ -2175,7 +1781,6 @@
       onEnd();
       e.preventDefault();
     }
-
     stickEl.addEventListener('touchstart', start, { passive: false });
     stickEl.addEventListener('touchmove', move, { passive: false });
     stickEl.addEventListener('touchend', end, { passive: false });
@@ -2192,9 +1797,7 @@
   bindStick(
     document.getElementById('aimStick'),
     document.getElementById('aimKnob'),
-    (nx, ny) => {
-      if (Math.hypot(nx, ny) > 0.15) aimAngle = Math.atan2(ny, nx);
-    },
+    (nx, ny) => { if (Math.hypot(nx, ny) > 0.15) aimAngle = Math.atan2(ny, nx); },
     () => {}
   );
 
@@ -2215,7 +1818,6 @@
     e.preventDefault();
   });
 
-  // ===== رویدادهای UI =====
   document.getElementById('createRoomBtn').addEventListener('click', createRoom);
   document.getElementById('joinRoomBtn').addEventListener('click', joinRoom);
   document.getElementById('joinConfirmBtn').addEventListener('click', confirmJoin);
@@ -2243,22 +1845,20 @@
     lastTime = performance.now();
   });
 
-  // ===== پیش‌نمایش =====
   function previewLoop() {
     if (running) return;
-    ctx.fillStyle = '#0d0b0a';
+    ctx.fillStyle = '#241e18';
     ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 60; i++) {
       const x = (i * 137.5 + performance.now() * 0.02) % W;
       const y = (i * 73.3 + Math.sin(performance.now() * 0.001 + i) * 20) % H;
-      ctx.fillStyle = `rgba(200,160,100,${0.05 + (i % 5) * 0.02})`;
+      ctx.fillStyle = `rgba(220,180,120,${0.06 + (i % 5) * 0.02})`;
       ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3), 0, Math.PI * 2); ctx.fill();
     }
     requestAnimationFrame(previewLoop);
   }
   previewLoop();
 
-  // ===== پاکسازی =====
   window.addEventListener('beforeunload', () => {
     try { if (conn) conn.close(); } catch (e) {}
     try { if (peer) peer.destroy(); } catch (e) {}
