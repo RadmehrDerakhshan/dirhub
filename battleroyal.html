@@ -2,25 +2,27 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>نبرد در شهر خرابه — دو نفره</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>نبرد در شهر خرابه — آنلاین دو نفره</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body {
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body {
     background:#0d0b0a; overflow:hidden;
     font-family:'Segoe UI', Tahoma, sans-serif; color:#e8e0d0;
-    height:100vh; cursor:crosshair; user-select:none;
+    height:100vh; width:100vw; user-select:none;
+    touch-action:none;
   }
-  #gameCanvas { display:block; width:100vw; height:100vh; }
+  #gameCanvas { display:block; width:100vw; height:100vh; touch-action:none; }
 
   /* ===== HUD ===== */
   .hud {
-    position:fixed; top:14px; right:14px;
+    position:fixed; top:10px; right:10px;
     background:rgba(20,16,14,.82); border:1px solid #5a4a3a;
-    border-radius:12px; padding:12px 18px;
-    backdrop-filter:blur(6px); font-size:14px; line-height:1.9;
+    border-radius:10px; padding:8px 12px;
+    backdrop-filter:blur(6px); font-size:12px; line-height:1.7;
     pointer-events:none; z-index:10;
-    box-shadow:0 0 22px rgba(180,120,60,.18);
+    box-shadow:0 0 18px rgba(180,120,60,.18);
   }
   .hud .lbl { color:#a89070; }
   .hud .val { color:#ffd27a; font-weight:bold; }
@@ -28,111 +30,175 @@
   .hud .ammo { color:#7ad0ff; font-weight:bold; }
 
   #enemyHud {
-    position:fixed; top:14px; left:14px;
+    position:fixed; top:10px; left:10px;
     background:rgba(20,16,14,.82); border:1px solid #5a4a3a;
-    border-radius:12px; padding:12px 18px;
-    backdrop-filter:blur(6px); font-size:14px; line-height:1.9;
-    pointer-events:none; z-index:10; min-width:190px;
-    box-shadow:0 0 22px rgba(180,120,60,.18);
+    border-radius:10px; padding:8px 12px;
+    backdrop-filter:blur(6px); font-size:12px; line-height:1.7;
+    pointer-events:none; z-index:10; min-width:150px;
+    box-shadow:0 0 18px rgba(180,120,60,.18);
   }
   #enemyHud .name { color:#ff8a6a; font-weight:bold; }
   #enemyHud .hpbar {
-    height:8px; background:rgba(255,255,255,.1); border-radius:4px;
-    margin-top:6px; overflow:hidden;
+    height:6px; background:rgba(255,255,255,.1); border-radius:3px;
+    margin-top:4px; overflow:hidden;
   }
   #enemyHud .hpfill {
     height:100%; background:linear-gradient(90deg,#ff5a3a,#ffb03a);
     width:100%; transition:width .15s linear;
   }
 
-  /* ===== Kill feed ===== */
   #killFeed {
-    position:fixed; top:90px; right:14px;
-    display:flex; flex-direction:column; gap:6px;
+    position:fixed; top:70px; right:10px;
+    display:flex; flex-direction:column; gap:4px;
     z-index:10; pointer-events:none;
   }
   .kf-item {
     background:rgba(20,16,14,.85); border:1px solid #6a4a3a;
-    border-radius:8px; padding:6px 12px; font-size:13px;
+    border-radius:6px; padding:4px 10px; font-size:11px;
     color:#ffd27a; animation:kfIn .25s ease-out;
   }
   @keyframes kfIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
 
-  /* ===== Start / End ===== */
-  #startScreen, #endScreen {
+  /* ===== Start / Lobby / End ===== */
+  #startScreen, #lobbyScreen, #endScreen {
     position:fixed; inset:0; display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center;
     background:radial-gradient(ellipse at center, rgba(40,28,20,.94) 0%, rgba(8,6,5,.98) 100%);
-    z-index:100; padding:24px;
+    z-index:100; padding:20px; overflow-y:auto;
   }
-  #endScreen { display:none; }
+  #lobbyScreen, #endScreen { display:none; }
   h1 {
-    font-size:clamp(2rem, 5.5vw, 3.6rem);
+    font-size:clamp(1.6rem, 5vw, 3rem);
     background:linear-gradient(90deg,#ffb03a,#ff5a3a,#ffd27a,#ffb03a);
     background-size:300% 100%; -webkit-background-clip:text; background-clip:text;
     color:transparent; animation:shimmer 4s linear infinite;
-    margin-bottom:10px;
+    margin-bottom:8px;
     filter:drop-shadow(0 0 18px rgba(255,140,60,.35));
   }
   @keyframes shimmer { to { background-position:300% 0; } }
-  .subtitle { color:#b8a890; margin-bottom:22px; max-width:560px; line-height:1.9; font-size:15px; }
-  .rules { color:#c8b8a0; margin:3px 0; font-size:14px; }
+  .subtitle { color:#b8a890; margin-bottom:16px; max-width:520px; line-height:1.7; font-size:13px; }
+  .rules { color:#c8b8a0; margin:2px 0; font-size:12px; }
   .rules b { color:#ffd27a; }
 
-  #nameInput {
+  .field {
     background:rgba(255,255,255,.06); border:2px solid #5a4a3a;
-    border-radius:10px; padding:12px 18px; color:#fff;
-    font-size:16px; text-align:center; margin:16px 0;
-    width:min(300px, 80vw); outline:none; font-family:inherit;
+    border-radius:10px; padding:10px 14px; color:#fff;
+    font-size:15px; text-align:center; margin:8px 0;
+    width:min(280px, 82vw); outline:none; font-family:inherit;
     transition:border-color .25s, box-shadow .25s;
   }
-  #nameInput:focus { border-color:#ffb03a; box-shadow:0 0 18px rgba(255,176,58,.3); }
+  .field:focus { border-color:#ffb03a; box-shadow:0 0 16px rgba(255,176,58,.3); }
+  .codeInput {
+    font-size:28px; letter-spacing:14px; font-weight:bold;
+    padding:12px 8px 12px 22px; direction:ltr;
+  }
 
   .btn {
     background:linear-gradient(135deg,#c05a2a,#ff8a3a);
-    border:none; border-radius:12px; padding:14px 46px;
-    color:#fff; font-size:18px; font-weight:bold; cursor:pointer;
+    border:none; border-radius:10px; padding:12px 36px;
+    color:#fff; font-size:16px; font-weight:bold; cursor:pointer;
     transition:transform .15s, box-shadow .25s;
-    box-shadow:0 0 26px rgba(255,130,50,.4); font-family:inherit;
+    box-shadow:0 0 22px rgba(255,130,50,.4); font-family:inherit;
+    margin:5px;
   }
-  .btn:hover { transform:scale(1.06); box-shadow:0 0 40px rgba(255,150,60,.7); }
+  .btn:hover { transform:scale(1.05); box-shadow:0 0 32px rgba(255,150,60,.7); }
   .btn:active { transform:scale(.97); }
+  .btn.secondary {
+    background:linear-gradient(135deg,#3a5a6a,#5a8a9a);
+    box-shadow:0 0 22px rgba(80,160,200,.35);
+  }
+  .btn.small { padding:8px 20px; font-size:13px; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+
+  .btnRow { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px; }
 
   .badge {
     display:inline-block; background:rgba(255,176,58,.12);
-    border:1px solid #ffb03a; border-radius:18px;
-    padding:4px 14px; color:#ffb03a; font-size:13px; margin-top:10px;
+    border:1px solid #ffb03a; border-radius:16px;
+    padding:3px 12px; color:#ffb03a; font-size:11px; margin-top:8px;
   }
 
-  #endScreen h1 { font-size:clamp(1.8rem, 5vw, 3rem); }
-  #endStats { color:#b8a890; font-size:16px; margin:14px 0 24px; line-height:2; }
-  #endStats b { color:#ffd27a; }
+  #roomCode {
+    font-size:42px; font-weight:bold; letter-spacing:18px;
+    color:#ffd27a; direction:ltr; margin:10px 0;
+    text-shadow:0 0 20px rgba(255,176,58,.6);
+    font-family:'Courier New', monospace;
+  }
+  .statusLine {
+    font-size:13px; color:#b8a890; margin:8px 0;
+    padding:6px 14px; border-radius:8px;
+    background:rgba(0,0,0,.3); min-height:30px;
+  }
+  .statusLine.waiting { color:#ffd27a; border:1px solid #5a4a3a; }
+  .statusLine.connected { color:#7aff9a; border:1px solid #3a7a4a; }
+  .statusLine.error { color:#ff6b5a; border:1px solid #7a3a3a; }
 
-  .fps { position:fixed; bottom:12px; right:14px; color:#5a4a3a; font-size:11px; z-index:10; }
+  .fps { position:fixed; bottom:8px; right:10px; color:#5a4a3a; font-size:10px; z-index:10; }
 
-  /* ===== Minimap ===== */
   #minimap {
-    position:fixed; bottom:14px; left:14px;
-    width:150px; height:150px;
+    position:fixed; bottom:10px; left:10px;
+    width:110px; height:110px;
     background:rgba(15,12,10,.75);
-    border:1px solid #5a4a3a; border-radius:10px;
-    z-index:10; box-shadow:0 0 20px rgba(180,120,60,.18);
+    border:1px solid #5a4a3a; border-radius:8px;
+    z-index:10; box-shadow:0 0 16px rgba(180,120,60,.18);
   }
 
   #toast {
-    position:fixed; top:70px; left:50%; transform:translateX(-50%);
+    position:fixed; top:60px; left:50%; transform:translateX(-50%);
     background:rgba(20,16,14,.92); border:1px solid #ff8a3a;
-    border-radius:10px; padding:9px 18px; font-size:14px;
+    border-radius:8px; padding:8px 16px; font-size:13px;
     color:#ffd27a; z-index:30; display:none;
-    box-shadow:0 0 18px rgba(255,138,58,.3);
+    box-shadow:0 0 16px rgba(255,138,58,.3);
+    pointer-events:none;
   }
 
-  #connStatus {
-    position:fixed; bottom:12px; left:50%; transform:translateX(-50%);
-    font-size:12px; color:#7a6a5a; z-index:10;
+  /* ===== Mobile touch controls ===== */
+  #touchControls {
+    position:fixed; inset:0; pointer-events:none; z-index:15;
+    display:none;
   }
-  #connStatus .on { color:#7aff9a; }
-  #connStatus .off { color:#ff6b5a; }
+  #touchControls.active { display:block; }
+
+  .stick {
+    position:absolute; width:120px; height:120px;
+    border-radius:50%;
+    background:rgba(20,16,14,.35);
+    border:2px solid rgba(255,176,58,.4);
+    pointer-events:auto; touch-action:none;
+  }
+  .stick .knob {
+    position:absolute; left:50%; top:50%;
+    width:52px; height:52px; border-radius:50%;
+    background:rgba(255,176,58,.55);
+    border:2px solid rgba(255,210,120,.8);
+    transform:translate(-50%,-50%);
+    box-shadow:0 0 14px rgba(255,140,60,.5);
+    transition:transform .05s linear;
+  }
+  #moveStick { bottom:20px; left:20px; }
+  #aimStick { bottom:20px; right:20px; }
+  #aimStick .knob { background:rgba(255,100,80,.55); border-color:rgba(255,150,120,.85); }
+
+  .actionBtn {
+    position:absolute; border-radius:50%;
+    background:rgba(200,90,40,.55);
+    border:2px solid rgba(255,176,58,.85);
+    color:#fff; font-weight:bold; font-size:16px;
+    pointer-events:auto; touch-action:none;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 18px rgba(255,140,60,.5);
+    font-family:inherit;
+  }
+  .actionBtn:active { background:rgba(255,140,60,.85); transform:scale(.95); }
+  #fireBtn { bottom:150px; right:30px; width:80px; height:80px; font-size:14px; }
+  #reloadBtn { bottom:160px; right:130px; width:60px; height:60px; font-size:12px; background:rgba(60,100,140,.55); border-color:rgba(120,200,255,.85); }
+
+  /* کوچک‌تر کردن HUD در موبایل */
+  @media (max-width: 600px) {
+    .hud { font-size:11px; padding:6px 10px; }
+    #enemyHud { font-size:11px; padding:6px 10px; min-width:130px; }
+    #minimap { width:90px; height:90px; }
+  }
 </style>
 </head>
 <body>
@@ -142,33 +208,66 @@
 <div class="hud">
   <div><span class="lbl">جان:</span> <span class="hpval" id="hpVal">100</span></div>
   <div><span class="lbl">خشاب:</span> <span class="ammo" id="ammoVal">30/30</span></div>
-  <div><span class="lbl">کشته‌ها:</span> <span class="val" id="killsVal">0</span></div>
-  <div><span class="lbl">مرگ‌ها:</span> <span class="val" id="deathsVal">0</span></div>
+  <div><span class="lbl">کشته:</span> <span class="val" id="killsVal">0</span></div>
+  <div><span class="lbl">مرگ:</span> <span class="val" id="deathsVal">0</span></div>
 </div>
 
 <div id="enemyHud">
-  <div><span class="lbl">حریف:</span> <span class="name" id="enemyName">در انتظار...</span></div>
+  <div><span class="lbl">حریف:</span> <span class="name" id="enemyName">—</span></div>
   <div><span class="lbl">جان:</span> <span class="hpval" id="enemyHpVal">—</span></div>
   <div class="hpbar"><div class="hpfill" id="enemyHpFill"></div></div>
 </div>
 
 <div id="killFeed"></div>
-<canvas id="minimap" width="150" height="150"></canvas>
+<canvas id="minimap" width="110" height="110"></canvas>
 <div class="fps" id="fps"></div>
 <div id="toast"></div>
-<div id="connStatus">اتصال: <span id="connDot" class="off">قطع</span></div>
 
-<div id="startScreen">
-  <h1>نبرد در شهر خرابه</h1>
-  <p class="subtitle">دو سرباز در ویرانه‌های یک شهر متروکه. هر دو نقشه‌ی یکسانی می‌بینند. با WASD حرکت کن، با ماوس نشانه بگیر و کلیک کن تا شلیک کنی. بشکه‌های قرمز را بزن تا منفجر شوند!</p>
-  <p class="rules">🎮 حرکت: <b>WASD</b> — نشانه‌گیری: <b>ماوس</b> — شلیک: <b>کلیک</b></p>
-  <p class="rules">🔄 ری‌لود: <b>R</b> — دویدن: <b>Shift</b></p>
-  <p class="rules">👥 چندنفره: دو تب باز کن؛ نقشه برای هر دو یکسان است</p>
-  <input type="text" id="nameInput" placeholder="نام سرباز..." maxlength="12" value="">
-  <button class="btn" id="startBtn">شروع نبرد</button>
-  <div class="badge">شهر خرابه با موانع، ساختمان‌ها و بشکه‌های انفجاری</div>
+<!-- ===== Touch Controls ===== -->
+<div id="touchControls">
+  <div class="stick" id="moveStick"><div class="knob" id="moveKnob"></div></div>
+  <div class="stick" id="aimStick"><div class="knob" id="aimKnob"></div></div>
+  <button class="actionBtn" id="fireBtn">شلیک</button>
+  <button class="actionBtn" id="reloadBtn">R</button>
 </div>
 
+<!-- ===== Start Screen ===== -->
+<div id="startScreen">
+  <h1>نبرد در شهر خرابه</h1>
+  <p class="subtitle">دو سرباز در ویرانه‌های یک شهر متروکه. آنلاین، واقعی، با کد اتاق.</p>
+  <p class="rules">🎮 دسکتاپ: <b>WASD</b> + <b>ماوس</b> + <b>کلیک</b></p>
+  <p class="rules">📱 موبایل: جوی‌استیک چپ حرکت، جوی‌استیک راست نشانه، دکمه شلیک</p>
+  <p class="rules">🔄 ری‌لود: <b>R</b> — دویدن: <b>Shift</b></p>
+  <input type="text" id="nameInput" class="field" placeholder="نام سرباز..." maxlength="12" value="">
+  <div class="btnRow">
+    <button class="btn" id="createRoomBtn">🏠 ساخت اتاق</button>
+    <button class="btn secondary" id="joinRoomBtn">🚪 ورود به اتاق</button>
+  </div>
+  <div class="badge">اتصال آنلاین واقعی با PeerJS</div>
+</div>
+
+<!-- ===== Lobby Screen ===== -->
+<div id="lobbyScreen">
+  <h1 id="lobbyTitle">اتاق</h1>
+  <div id="roomCodeBlock" style="display:none;">
+    <p class="subtitle">این کد را به دوستت بده:</p>
+    <div id="roomCode">----</div>
+    <p class="rules">دوستت باید دکمه «ورود به اتاق» را بزند و این کد را وارد کند.</p>
+  </div>
+  <div id="joinCodeBlock" style="display:none;">
+    <p class="subtitle">کد ۴ رقمی اتاق را وارد کن:</p>
+    <input type="text" id="joinCodeInput" class="field codeInput" maxlength="4" inputmode="numeric" placeholder="----">
+    <div class="btnRow">
+      <button class="btn" id="joinConfirmBtn">اتصال</button>
+    </div>
+  </div>
+  <div class="statusLine waiting" id="lobbyStatus">در حال آماده‌سازی...</div>
+  <div class="btnRow">
+    <button class="btn small secondary" id="cancelLobbyBtn">بازگشت</button>
+  </div>
+</div>
+
+<!-- ===== End Screen ===== -->
 <div id="endScreen">
   <h1 id="endTitle">نبرد تمام شد</h1>
   <div id="endStats"></div>
@@ -187,12 +286,15 @@
   let W = window.innerWidth, H = window.innerHeight;
   canvas.width = W; canvas.height = H;
 
-  // ===== ثابت‌های جهان =====
   const WORLD = 2400;
   const CENTER = WORLD / 2;
-  const MAP_SEED_KEY = 'ruined_city_seed_v1';
+  const PEER_PREFIX = 'ruined-city-';
 
-  // ===== PRNG قطعی (mulberry32) =====
+  // ===== تشخیص موبایل =====
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  let touchControlsActive = false;
+
+  // ===== PRNG قطعی =====
   function mulberry32(a) {
     return function() {
       a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -202,30 +304,28 @@
     };
   }
 
-  // ===== seed مشترک =====
-  function getMapSeed() {
-    let s = localStorage.getItem(MAP_SEED_KEY);
-    if (!s) {
-      s = String((Math.random() * 1e9) | 0);
-      localStorage.setItem(MAP_SEED_KEY, s);
+  // ===== Hash کد اتاق به seed عددی =====
+  function hashCode(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
     }
-    return parseInt(s, 10);
+    return h >>> 0;
   }
-  const MAP_SEED = getMapSeed();
-  const rng = mulberry32(MAP_SEED);
 
-  // ===== ساخت نقشه‌ی مشترک =====
-  // انواع موانع: building (ساختمان)، wall (دیوار)، pillar (ستون)، rubble (آوار)، barrel (بشکه انفجاری)
+  let MAP_SEED = 0;
+  let rng = mulberry32(1);
+
+  // ===== نقشه =====
   let obstacles = [];
   let barrels = [];
   let spawnPoints = [];
 
-  function generateMap() {
+  function generateMap(seed) {
+    rng = mulberry32(seed);
     obstacles = [];
     barrels = [];
-    spawnPoints = [];
-
-    // نقاط اسپاون در چهار گوشه
     spawnPoints = [
       { x: 220, y: 220 },
       { x: WORLD - 220, y: WORLD - 220 },
@@ -233,21 +333,19 @@
       { x: 220, y: WORLD - 220 }
     ];
 
-    // ===== ساختمان‌های خرابه (مستطیل‌های بزرگ) =====
     const buildings = [
-      { x: 300,  y: 300,  w: 420, h: 340, style: 'ruin' },
-      { x: 950,  y: 260,  w: 360, h: 420, style: 'ruin' },
-      { x: 1600, y: 320,  w: 480, h: 300, style: 'ruin' },
-      { x: 280,  y: 900,  w: 300, h: 480, style: 'ruin' },
-      { x: 880,  y: 900,  w: 520, h: 360, style: 'ruin' },
-      { x: 1700, y: 880,  w: 340, h: 420, style: 'ruin' },
-      { x: 320,  y: 1620, w: 440, h: 320, style: 'ruin' },
-      { x: 1000, y: 1560, w: 380, h: 420, style: 'ruin' },
-      { x: 1650, y: 1640, w: 460, h: 300, style: 'ruin' }
+      { x: 300,  y: 300,  w: 420, h: 340 },
+      { x: 950,  y: 260,  w: 360, h: 420 },
+      { x: 1600, y: 320,  w: 480, h: 300 },
+      { x: 280,  y: 900,  w: 300, h: 480 },
+      { x: 880,  y: 900,  w: 520, h: 360 },
+      { x: 1700, y: 880,  w: 340, h: 420 },
+      { x: 320,  y: 1620, w: 440, h: 320 },
+      { x: 1000, y: 1560, w: 380, h: 420 },
+      { x: 1650, y: 1640, w: 460, h: 300 }
     ];
     buildings.forEach(b => obstacles.push({ ...b, type: 'building' }));
 
-    // ===== دیوارهای شکسته =====
     const walls = [
       { x: 760,  y: 700,  w: 30, h: 220 },
       { x: 760,  y: 980,  w: 260, h: 30 },
@@ -262,11 +360,9 @@
     ];
     walls.forEach(w => obstacles.push({ ...w, type: 'wall' }));
 
-    // ===== ستون‌ها =====
     for (let i = 0; i < 14; i++) {
       const x = 200 + rng() * (WORLD - 400);
       const y = 200 + rng() * (WORLD - 400);
-      // جلوگیری از افتادن ستون داخل ساختمان‌ها
       let inside = false;
       for (const o of obstacles) {
         if (o.type === 'building' && x > o.x - 40 && x < o.x + o.w + 40 && y > o.y - 40 && y < o.y + o.h + 40) {
@@ -277,7 +373,6 @@
       obstacles.push({ x, y, w: 46, h: 46, type: 'pillar' });
     }
 
-    // ===== آوارها =====
     for (let i = 0; i < 22; i++) {
       const x = 150 + rng() * (WORLD - 300);
       const y = 150 + rng() * (WORLD - 300);
@@ -292,7 +387,6 @@
       obstacles.push({ x, y, w: r * 2, h: r * 2, r, type: 'rubble', rot: rng() * Math.PI });
     }
 
-    // ===== بشکه‌های انفجاری =====
     const barrelSpots = [
       { x: 760, y: 640 }, { x: 1160, y: 760 }, { x: 1480, y: 1180 },
       { x: 700, y: 1320 }, { x: 1700, y: 1360 }, { x: 1000, y: 1000 },
@@ -302,9 +396,7 @@
       barrels.push({ x: s.x, y: s.y, r: 16, hp: 30, alive: true, explodeTimer: 0 });
     });
   }
-  generateMap();
 
-  // ===== برخورد دایره با مستطیل =====
   function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
     const nx = Math.max(rx, Math.min(cx, rx + rw));
     const ny = Math.max(ry, Math.min(cy, ry + rh));
@@ -312,7 +404,6 @@
     return dx * dx + dy * dy < cr * cr;
   }
 
-  // ===== برخورد حرکت با موانع (محور جدا) =====
   function moveWithCollision(ent, dx, dy) {
     ent.x += dx;
     for (const o of obstacles) {
@@ -342,67 +433,239 @@
     ent.y = Math.max(ent.r, Math.min(WORLD - ent.r, ent.y));
   }
 
-  // ===== شبکه =====
-  const NET_KEY = 'ruined_city_players_v1';
-  const myId = 's_' + Math.random().toString(36).slice(2, 10);
-  let channel = null;
-  try { channel = new BroadcastChannel('ruined_city_net'); } catch (e) {}
-
-  let enemyState = null; // آخرین وضعیت حریف
+  // ===== شبکه (PeerJS) =====
+  let peer = null;
+  let conn = null;
+  let isHost = false;
+  let roomCode = null;
+  let myId = 'p_' + Math.random().toString(36).slice(2, 10);
+  let myName = 'سرباز';
+  let enemyState = null;
+  let enemyConn = null;
   let lastEnemySeen = 0;
+  let connected = false;
 
-  function publishLocal(state) {
-    try {
-      const data = JSON.parse(localStorage.getItem(NET_KEY) || '{}');
-      data[myId] = { ...state, t: Date.now() };
-      localStorage.setItem(NET_KEY, JSON.stringify(data));
-    } catch (e) {}
-    if (channel) {
-      try { channel.postMessage({ id: myId, ...state, t: Date.now() }); } catch (e) {}
+  function setLobbyStatus(msg, cls) {
+    const el = document.getElementById('lobbyStatus');
+    el.textContent = msg;
+    el.className = 'statusLine ' + (cls || 'waiting');
+  }
+
+  function showToast(msg, color) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.color = color || '#ffd27a';
+    el.style.borderColor = color || '#ff8a3a';
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 2000);
+  }
+
+  // ===== ساخت اتاق =====
+  function createRoom() {
+    myName = (document.getElementById('nameInput').value.trim() || 'سرباز').slice(0, 12);
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('lobbyScreen').style.display = 'flex';
+    document.getElementById('lobbyTitle').textContent = 'اتاق ساخته شد';
+    document.getElementById('roomCodeBlock').style.display = 'block';
+    document.getElementById('joinCodeBlock').style.display = 'none';
+    document.getElementById('roomCode').textContent = '----';
+    setLobbyStatus('در حال ساخت اتاق...', 'waiting');
+
+    isHost = true;
+    roomCode = String(1000 + Math.floor(Math.random() * 9000));
+    document.getElementById('roomCode').textContent = roomCode;
+
+    // seed نقشه از کد اتاق
+    MAP_SEED = hashCode('room-' + roomCode);
+    generateMap(MAP_SEED);
+
+    // ساخت Peer با ID مشخص
+    const peerId = PEER_PREFIX + roomCode;
+    if (peer) { try { peer.destroy(); } catch (e) {} }
+    peer = new Peer(peerId, { debug: 0 });
+
+    peer.on('open', (id) => {
+      setLobbyStatus('اتاق آماده است. منتظر حریف...', 'waiting');
+    });
+
+    peer.on('connection', (c) => {
+      if (conn) { try { c.close(); } catch (e) {} return; }
+      conn = c;
+      enemyConn = c;
+      setupConnection(c, false);
+    });
+
+    peer.on('error', (err) => {
+      console.error('Peer error:', err);
+      if (err.type === 'unavailable-id') {
+        setLobbyStatus('این کد قبلاً استفاده شده. دوباره تلاش کن...', 'error');
+        setTimeout(() => {
+          roomCode = String(1000 + Math.floor(Math.random() * 9000));
+          document.getElementById('roomCode').textContent = roomCode;
+          MAP_SEED = hashCode('room-' + roomCode);
+          generateMap(MAP_SEED);
+          try { peer.destroy(); } catch (e) {}
+          peer = new Peer(PEER_PREFIX + roomCode, { debug: 0 });
+          bindHostEvents();
+        }, 1200);
+      } else {
+        setLobbyStatus('خطا: ' + (err.message || err.type), 'error');
+      }
+    });
+  }
+
+  function bindHostEvents() {
+    peer.on('open', () => setLobbyStatus('اتاق آماده است. منتظر حریف...', 'waiting'));
+    peer.on('connection', (c) => {
+      if (conn) { try { c.close(); } catch (e) {} return; }
+      conn = c; enemyConn = c;
+      setupConnection(c, false);
+    });
+    peer.on('error', (err) => {
+      if (err.type === 'unavailable-id') {
+        setLobbyStatus('این کد قبلاً استفاده شده. دوباره تلاش کن...', 'error');
+      } else {
+        setLobbyStatus('خطا: ' + (err.message || err.type), 'error');
+      }
+    });
+  }
+
+  // ===== ورود به اتاق =====
+  function joinRoom() {
+    myName = (document.getElementById('nameInput').value.trim() || 'سرباز').slice(0, 12);
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('lobbyScreen').style.display = 'flex';
+    document.getElementById('lobbyTitle').textContent = 'ورود به اتاق';
+    document.getElementById('roomCodeBlock').style.display = 'none';
+    document.getElementById('joinCodeBlock').style.display = 'block';
+    setLobbyStatus('کد اتاق را وارد کن', 'waiting');
+    document.getElementById('joinCodeInput').value = '';
+    document.getElementById('joinCodeInput').focus();
+  }
+
+  function confirmJoin() {
+    const code = document.getElementById('joinCodeInput').value.trim();
+    if (!/^\d{4}$/.test(code)) {
+      setLobbyStatus('کد باید ۴ رقم باشد', 'error');
+      return;
+    }
+    roomCode = code;
+    isHost = false;
+    MAP_SEED = hashCode('room-' + roomCode);
+    generateMap(MAP_SEED);
+
+    setLobbyStatus('در حال اتصال به اتاق ' + code + '...', 'waiting');
+
+    if (peer) { try { peer.destroy(); } catch (e) {} }
+    peer = new Peer(null, { debug: 0 });
+
+    peer.on('open', () => {
+      conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+      enemyConn = conn;
+      setupConnection(conn, true);
+    });
+
+    peer.on('error', (err) => {
+      console.error('Peer error:', err);
+      if (err.type === 'peer-unavailable') {
+        setLobbyStatus('اتاقی با این کد پیدا نشد', 'error');
+      } else {
+        setLobbyStatus('خطا: ' + (err.message || err.type), 'error');
+      }
+    });
+  }
+
+  // ===== راه‌اندازی اتصال =====
+  function setupConnection(c, isGuest) {
+    c.on('open', () => {
+      connected = true;
+      setLobbyStatus('متصل شد! در حال شروع نبرد...', 'connected');
+      // ارسال معرفی
+      c.send({ type: 'hello', name: myName, id: myId });
+      setTimeout(() => {
+        document.getElementById('lobbyScreen').style.display = 'none';
+        startGame();
+      }, 800);
+    });
+
+    c.on('data', (data) => {
+      handleNetData(data);
+    });
+
+    c.on('close', () => {
+      connected = false;
+      setLobbyStatus('اتصال قطع شد', 'error');
+      showToast('⚠️ اتصال حریف قطع شد', '#ff6b5a');
+    });
+
+    c.on('error', (err) => {
+      console.error('Conn error:', err);
+      setLobbyStatus('خطای اتصال: ' + (err.message || err.type), 'error');
+    });
+  }
+
+  function handleNetData(d) {
+    if (!d || !d.type) return;
+    if (d.type === 'hello') {
+      if (d.id === myId) return;
+      if (!enemyState) {
+        enemyState = {
+          id: d.id, name: d.name, x: 0, y: 0, angle: 0,
+          hp: 100, alive: true, bullets: []
+        };
+      } else {
+        enemyState.name = d.name;
+      }
+      lastEnemySeen = performance.now();
+      // ارسال hello متقابل
+      if (conn && conn.open) conn.send({ type: 'hello', name: myName, id: myId });
+      return;
+    }
+
+    if (d.type === 'state') {
+      if (d.id === myId) return;
+      enemyState = {
+        id: d.id, name: d.name,
+        x: d.x, y: d.y, angle: d.angle,
+        hp: d.hp, alive: d.alive,
+        bullets: d.bullets || []
+      };
+      lastEnemySeen = performance.now();
+      // گلوله‌های جدید حریف
+      if (d.bullets && d.bullets.length) {
+        for (const eb of d.bullets) {
+          enemyBullets.push({ ...eb, ownerName: d.name });
+        }
+      }
+      return;
+    }
+
+    if (d.type === 'hit') {
+      if (d.to === myId && player && player.alive) {
+        player.takeDamage(d.dmg, d.fromName || 'حریف');
+      }
+      return;
+    }
+
+    if (d.type === 'barrel') {
+      // انفجار بشکه‌ای که حریف زده
+      const br = barrels.find(b => b.alive && Math.hypot(b.x - d.x, b.y - d.y) < 30);
+      if (br) {
+        br.alive = false;
+        br.explodeTimer = 0.05;
+      }
+      return;
     }
   }
 
-  function readEnemy() {
-    try {
-      const data = JSON.parse(localStorage.getItem(NET_KEY) || '{}');
-      const now = Date.now();
-      let best = null;
-      for (const id in data) {
-        if (id === myId) continue;
-        const d = data[id];
-        if (now - d.t > 3000) continue;
-        if (!d.alive) continue;
-        best = d; break;
-      }
-      return best;
-    } catch (e) { return null; }
+  function sendNet(d) {
+    if (conn && conn.open) {
+      try { conn.send(d); } catch (e) {}
+    }
   }
 
-  function cleanupOld() {
-    try {
-      const data = JSON.parse(localStorage.getItem(NET_KEY) || '{}');
-      const now = Date.now();
-      let changed = false;
-      for (const id in data) {
-        if (now - data[id].t > 6000) { delete data[id]; changed = true; }
-      }
-      if (changed) localStorage.setItem(NET_KEY, JSON.stringify(data));
-    } catch (e) {}
-  }
-  setInterval(cleanupOld, 2500);
-
-  if (channel) {
-    channel.onmessage = (ev) => {
-      const d = ev.data;
-      if (!d || d.id === myId) return;
-      if (d.alive) {
-        enemyState = d;
-        lastEnemySeen = performance.now();
-      }
-    };
-  }
-
-  // ===== وضعیت بازی =====
+  // ===== وضعیت =====
   let running = false;
   let paused = false;
   let lastTime = 0;
@@ -410,17 +673,20 @@
 
   const keys = {};
   let mouse = { x: W / 2, y: H / 2, down: false };
+  let moveVec = { x: 0, y: 0 };
+  let aimAngle = 0;
+  let fireHeld = false;
 
   let player = null;
-  let bullets = [];       // گلوله‌های محلی
-  let enemyBullets = [];  // گلوله‌های حریف (برای نمایش)
+  let bullets = [];
+  let enemyBullets = [];
   let particles = [];
   let explosions = [];
   let killFeedItems = [];
 
   let camera = { x: 0, y: 0, zoom: 1 };
 
-  // ===== کلاس سرباز =====
+  // ===== سرباز =====
   class Soldier {
     constructor(x, y, color, name, isLocal) {
       this.x = x; this.y = y;
@@ -429,18 +695,14 @@
       this.name = name;
       this.isLocal = isLocal;
       this.angle = 0;
-      this.hp = 100;
-      this.maxHp = 100;
+      this.hp = 100; this.maxHp = 100;
       this.alive = true;
       this.vx = 0; this.vy = 0;
       this.speed = 220;
-      this.ammo = 30;
-      this.maxAmmo = 30;
-      this.reloading = false;
-      this.reloadTimer = 0;
+      this.ammo = 30; this.maxAmmo = 30;
+      this.reloading = false; this.reloadTimer = 0;
       this.fireCooldown = 0;
-      this.kills = 0;
-      this.deaths = 0;
+      this.kills = 0; this.deaths = 0;
       this.walkPhase = 0;
       this.hitFlash = 0;
       this.respawnTimer = 0;
@@ -459,15 +721,10 @@
 
       if (this.reloading) {
         this.reloadTimer -= dt;
-        if (this.reloadTimer <= 0) {
-          this.reloading = false;
-          this.ammo = this.maxAmmo;
-        }
+        if (this.reloadTimer <= 0) { this.reloading = false; this.ammo = this.maxAmmo; }
       }
 
-      if (this.isLocal) {
-        this.handleInput(dt);
-      }
+      if (this.isLocal) this.handleInput(dt);
     }
 
     handleInput(dt) {
@@ -476,18 +733,29 @@
       if (keys['s'] || keys['arrowdown']) dy += 1;
       if (keys['a'] || keys['arrowleft']) dx -= 1;
       if (keys['d'] || keys['arrowright']) dx += 1;
+
+      // جوی‌استیک حرکت
+      if (moveVec.x !== 0 || moveVec.y !== 0) {
+        dx = moveVec.x; dy = moveVec.y;
+      }
+
       const len = Math.hypot(dx, dy);
       if (len > 0) { dx /= len; dy /= len; this.walkPhase += dt * 10; }
       const sp = (keys['shift'] ? this.speed * 1.45 : this.speed);
       moveWithCollision(this, dx * sp * dt, dy * sp * dt);
 
-      // زاویه به سمت ماوس
-      const worldMouseX = (mouse.x - W / 2) / camera.zoom + camera.x;
-      const worldMouseY = (mouse.y - H / 2) / camera.zoom + camera.y;
-      this.angle = Math.atan2(worldMouseY - this.y, worldMouseX - this.x);
+      // زاویه
+      if (touchControlsActive) {
+        this.angle = aimAngle;
+      } else {
+        const wmx = (mouse.x - W / 2) / camera.zoom + camera.x;
+        const wmy = (mouse.y - H / 2) / camera.zoom + camera.y;
+        this.angle = Math.atan2(wmy - this.y, wmx - this.x);
+      }
 
       // شلیک
-      if (mouse.down && this.fireCooldown <= 0 && !this.reloading && this.ammo > 0) {
+      const wantFire = mouse.down || fireHeld;
+      if (wantFire && this.fireCooldown <= 0 && !this.reloading && this.ammo > 0) {
         this.fire();
       }
     }
@@ -499,18 +767,14 @@
       const spread = (Math.random() - 0.5) * 0.06;
       const a = this.angle + spread;
       const speed = 950;
-      const muzzleX = this.x + Math.cos(a) * (this.r + 6);
-      const muzzleY = this.y + Math.sin(a) * (this.r + 6);
+      const mx = this.x + Math.cos(a) * (this.r + 6);
+      const my = this.y + Math.sin(a) * (this.r + 6);
       bullets.push({
-        x: muzzleX, y: muzzleY,
-        vx: Math.cos(a) * speed,
-        vy: Math.sin(a) * speed,
-        life: 1.2,
-        owner: myId,
-        damage: 18,
-        r: 3
+        x: mx, y: my,
+        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+        life: 1.2, owner: myId, damage: 18, r: 3
       });
-      spawnMuzzleParticles(muzzleX, muzzleY, a);
+      spawnMuzzleParticles(mx, my, a);
       if (this.ammo <= 0) this.startReload();
     }
 
@@ -531,15 +795,11 @@
         this.respawnTimer = 3;
         spawnDeathParticles(this.x, this.y, this.color);
         addKillFeed(fromName || '؟', this.name);
-        if (!this.isLocal) { /* حریف */ }
-        if (this.isLocal) {
-          showToast('💀 تو کشته شدی! ریسپاون تا ۳ ثانیه...', '#ff6b5a');
-        }
+        if (this.isLocal) showToast('💀 تو کشته شدی! ریسپاون تا ۳ ثانیه...', '#ff6b5a');
       }
     }
 
     respawn() {
-      // نقطه‌ی اسپاون دور از حریف
       let sp = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
       if (enemyState) {
         let bestDist = -1;
@@ -627,45 +887,47 @@
     ).join('');
   }
 
-  function showToast(msg, color) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.style.color = color || '#ffd27a';
-    el.style.borderColor = color || '#ff8a3a';
-    el.style.display = 'block';
-    clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.display = 'none'; }, 2000);
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function hexToRgba(hex, a) {
+    if (!hex || !hex.startsWith('#')) return hex || `rgba(255,180,60,${a})`;
+    let h = hex.slice(1);
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
   // ===== شروع بازی =====
   function startGame() {
-    const nameInput = document.getElementById('nameInput');
-    const name = (nameInput.value.trim() || 'سرباز').slice(0, 12);
-
-    // انتخاب اسپاون دور از حریف
     let sp = spawnPoints[0];
-    const enemy = readEnemy();
-    if (enemy) {
-      let bestDist = -1;
-      for (const p of spawnPoints) {
-        const d = Math.hypot(p.x - enemy.x, p.y - enemy.y);
-        if (d > bestDist) { bestDist = d; sp = p; }
-      }
+    if (isHost) {
+      sp = spawnPoints[0]; // مهمان در نقطه مقابل
     } else {
-      sp = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
+      sp = spawnPoints[1];
     }
 
-    player = new Soldier(sp.x, sp.y, '#7ad0ff', name, true);
+    player = new Soldier(sp.x, sp.y, isHost ? '#7ad0ff' : '#7aff9a', myName, true);
     bullets = []; enemyBullets = []; particles = []; explosions = [];
-    killFeedItems = []; enemyState = null; gameTime = 0;
+    killFeedItems = []; gameTime = 0;
 
     camera.x = player.x; camera.y = player.y; camera.zoom = 1;
     mouse.x = W / 2; mouse.y = H / 2; mouse.down = false;
+    moveVec.x = 0; moveVec.y = 0; aimAngle = 0; fireHeld = false;
 
-    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('lobbyScreen').style.display = 'none';
     document.getElementById('endScreen').style.display = 'none';
+    document.getElementById('startScreen').style.display = 'none';
     running = true; paused = false;
     lastTime = performance.now();
+
+    // فعال‌سازی کنترل لمسی روی موبایل
+    if (isTouchDevice) {
+      touchControlsActive = true;
+      document.getElementById('touchControls').classList.add('active');
+    }
+
     requestAnimationFrame(loop);
   }
 
@@ -676,7 +938,6 @@
       b.y += b.vy * dt;
       b.life -= dt;
 
-      // برخورد با موانع
       let hit = false;
       for (const o of obstacles) {
         if (o.type === 'rubble') {
@@ -685,13 +946,8 @@
           if (circleRectCollide(b.x, b.y, b.r, o.x, o.y, o.w, o.h)) { hit = true; break; }
         }
       }
-      if (hit) {
-        spawnHitParticles(b.x, b.y, '#d0c0a0');
-        b.life = 0;
-        continue;
-      }
+      if (hit) { spawnHitParticles(b.x, b.y, '#d0c0a0'); b.life = 0; continue; }
 
-      // برخورد با بشکه‌ها
       for (const br of barrels) {
         if (!br.alive) continue;
         if (Math.hypot(b.x - br.x, b.y - br.y) < br.r + b.r) {
@@ -701,18 +957,16 @@
           if (br.hp <= 0) {
             br.alive = false;
             br.explodeTimer = 0.05;
+            sendNet({ type: 'barrel', x: br.x, y: br.y });
           }
           break;
         }
       }
       if (b.life <= 0) continue;
 
-      // برخورد با حریف (محلی)
       if (enemyState && enemyState.alive) {
-        const ex = enemyState.x, ey = enemyState.y;
-        if (Math.hypot(b.x - ex, b.y - ey) < 20 + b.r) {
-          // ارسال آسیب به حریف از طریق شبکه
-          sendHit(enemyState.id, b.damage);
+        if (Math.hypot(b.x - enemyState.x, b.y - enemyState.y) < 20 + b.r) {
+          sendNet({ type: 'hit', to: enemyState.id, from: myId, dmg: b.damage, fromName: myName });
           spawnHitParticles(b.x, b.y, '#ff6b5a');
           b.life = 0;
         }
@@ -720,7 +974,6 @@
     }
     bullets = bullets.filter(b => b.life > 0);
 
-    // گلوله‌های حریف (نمایشی)
     for (const b of enemyBullets) {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
@@ -735,21 +988,18 @@
       }
       if (hit) { b.life = 0; continue; }
       if (player && player.alive && Math.hypot(b.x - player.x, b.y - player.y) < player.r + b.r) {
-        player.takeDamage(b.damage, b.ownerName || 'حریف');
-        spawnHitParticles(b.x, b.y, '#7ad0ff');
+        // آسیب از طریق پیام hit حریف می‌آید، این فقط برای نمایش برخورد است
         b.life = 0;
       }
     }
     enemyBullets = enemyBullets.filter(b => b.life > 0);
 
-    // انفجار بشکه‌ها
     for (const br of barrels) {
       if (br.alive) continue;
       if (br.explodeTimer > 0) {
         br.explodeTimer -= dt;
         if (br.explodeTimer <= 0) {
           spawnBarrelExplosion(br.x, br.y);
-          // آسیب به بازیکن محلی
           if (player && player.alive) {
             const d = Math.hypot(player.x - br.x, player.y - br.y);
             if (d < 180) {
@@ -757,12 +1007,11 @@
               player.takeDamage(dmg, 'بشکه انفجاری');
             }
           }
-          // آسیب به حریف
           if (enemyState && enemyState.alive) {
             const d = Math.hypot(enemyState.x - br.x, enemyState.y - br.y);
             if (d < 180) {
               const dmg = Math.round(60 * (1 - d / 180));
-              sendHit(enemyState.id, dmg);
+              sendNet({ type: 'hit', to: enemyState.id, from: myId, dmg, fromName: 'بشکه' });
             }
           }
         }
@@ -770,71 +1019,6 @@
     }
   }
 
-  // ===== ارسال آسیب به حریف =====
-  function sendHit(targetId, dmg) {
-    if (channel) {
-      try { channel.postMessage({ type: 'hit', to: targetId, from: myId, dmg, fromName: player.name }); } catch (e) {}
-    }
-    // fallback از طریق localStorage (صف پیام)
-    try {
-      const key = 'ruined_city_hits_v1';
-      const arr = JSON.parse(localStorage.getItem(key) || '[]');
-      arr.push({ to: targetId, from: myId, dmg, fromName: player.name, t: Date.now() });
-      localStorage.setItem(key, JSON.stringify(arr.slice(-50)));
-    } catch (e) {}
-  }
-
-  function processIncomingHits() {
-    if (!channel) return;
-    // BroadcastChannel hit در onmessage پردازش می‌شود
-  }
-
-  // ===== onmessage برای hit =====
-  if (channel) {
-    const oldHandler = channel.onmessage;
-    channel.onmessage = (ev) => {
-      const d = ev.data;
-      if (!d) return;
-      if (d.type === 'hit' && d.to === myId) {
-        if (player && player.alive) {
-          player.takeDamage(d.dmg, d.fromName || 'حریف');
-        }
-        return;
-      }
-      if (d.id && d.id !== myId && d.alive) {
-        enemyState = d;
-        lastEnemySeen = performance.now();
-        // گلوله‌های حریف
-        if (d.bullets && d.bullets.length) {
-          for (const eb of d.bullets) {
-            enemyBullets.push({ ...eb, ownerName: d.name });
-          }
-        }
-      }
-    };
-  }
-
-  // ===== حلقه‌ی پردازش hit از localStorage (fallback) =====
-  function pollHits() {
-    try {
-      const key = 'ruined_city_hits_v1';
-      const arr = JSON.parse(localStorage.getItem(key) || '[]');
-      if (!arr.length) return;
-      const remaining = [];
-      const now = Date.now();
-      for (const h of arr) {
-        if (h.to === myId && now - h.t < 2000) {
-          if (player && player.alive) player.takeDamage(h.dmg, h.fromName || 'حریف');
-        } else if (now - h.t < 2000) {
-          remaining.push(h);
-        }
-      }
-      localStorage.setItem(key, JSON.stringify(remaining));
-    } catch (e) {}
-  }
-  setInterval(pollHits, 100);
-
-  // ===== به‌روزرسانی ذرات و انفجارها =====
   function updateParticles(dt) {
     for (const p of particles) {
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -842,7 +1026,6 @@
       p.life -= dt;
     }
     particles = particles.filter(p => p.life > 0);
-
     for (const ex of explosions) {
       ex.life -= dt;
       ex.r += (ex.maxR - ex.r) * Math.min(1, dt * 8);
@@ -850,32 +1033,26 @@
     explosions = explosions.filter(ex => ex.life > 0);
   }
 
-  // ===== دوربین =====
   function updateCamera(dt) {
     if (!player) return;
-    const targetX = player.x;
-    const targetY = player.y;
-    camera.x += (targetX - camera.x) * Math.min(1, dt * 8);
-    camera.y += (targetY - camera.y) * Math.min(1, dt * 8);
+    camera.x += (player.x - camera.x) * Math.min(1, dt * 8);
+    camera.y += (player.y - camera.y) * Math.min(1, dt * 8);
     camera.zoom = 1;
   }
 
-  // ===== رسم پس‌زمینه‌ی شهر خرابه =====
+  // ===== رسم =====
   function drawGround() {
-    // زمین
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#1a1612');
     g.addColorStop(1, '#0e0c0a');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    // شبکه‌ی خیابان‌ها
     ctx.save();
     ctx.translate(W / 2, H / 2);
     ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x, -camera.y);
 
-    // خطوط خیابان
     ctx.strokeStyle = 'rgba(120,100,70,0.08)';
     ctx.lineWidth = 2;
     const step = 200;
@@ -892,15 +1069,13 @@
     ctx.restore();
   }
 
-  // ===== رسم موانع =====
   function drawObstacles() {
+    const halfW = W / 2 + 100, halfH = H / 2 + 100;
     for (const o of obstacles) {
-      // فقط اگر در دید دوربین است
-      if (o.x + (o.w || o.r * 2) < camera.x - W / 2 - 100) continue;
-      if (o.x > camera.x + W / 2 + 100) continue;
-      if (o.y + (o.h || o.r * 2) < camera.y - H / 2 - 100) continue;
-      if (o.y > camera.y + H / 2 + 100) continue;
-
+      if (o.x + (o.w || o.r * 2) < camera.x - halfW) continue;
+      if (o.x > camera.x + halfW) continue;
+      if (o.y + (o.h || o.r * 2) < camera.y - halfH) continue;
+      if (o.y > camera.y + halfH) continue;
       if (o.type === 'building') drawBuilding(o);
       else if (o.type === 'wall') drawWall(o);
       else if (o.type === 'pillar') drawPillar(o);
@@ -909,28 +1084,20 @@
   }
 
   function drawBuilding(o) {
-    // سایه
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(o.x + 8, o.y + 10, o.w, o.h);
-
-    // بدنه‌ی بتنی
     const g = ctx.createLinearGradient(o.x, o.y, o.x + o.w, o.y + o.h);
     g.addColorStop(0, '#4a4038');
     g.addColorStop(0.5, '#3a3028');
     g.addColorStop(1, '#2a221c');
     ctx.fillStyle = g;
     ctx.fillRect(o.x, o.y, o.w, o.h);
-
-    // لبه‌ی روشن
     ctx.strokeStyle = 'rgba(180,150,110,0.35)';
     ctx.lineWidth = 3;
     ctx.strokeRect(o.x + 2, o.y + 2, o.w - 4, o.h - 4);
 
-    // آجرکاری
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(o.x, o.y, o.w, o.h);
-    ctx.clip();
+    ctx.beginPath(); ctx.rect(o.x, o.y, o.w, o.h); ctx.clip();
     ctx.strokeStyle = 'rgba(0,0,0,0.18)';
     ctx.lineWidth = 1;
     for (let y = o.y + 18; y < o.y + o.h; y += 18) {
@@ -941,7 +1108,6 @@
     }
     ctx.restore();
 
-    // پنجره‌های شکسته
     const cols = Math.max(1, Math.floor(o.w / 90));
     const rows = Math.max(1, Math.floor(o.h / 80));
     for (let r = 0; r < rows; r++) {
@@ -950,13 +1116,11 @@
         const wy = o.y + 24 + r * (o.h - 40) / rows;
         const ww = (o.w - 40) / cols - 16;
         const wh = (o.h - 40) / rows - 16;
-        // قاب پنجره
         ctx.fillStyle = 'rgba(15,12,10,0.85)';
         ctx.fillRect(wx, wy, ww, wh);
         ctx.strokeStyle = 'rgba(120,100,70,0.5)';
         ctx.lineWidth = 2;
         ctx.strokeRect(wx, wy, ww, wh);
-        // شیشه‌ی شکسته
         ctx.strokeStyle = 'rgba(160,200,220,0.25)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -967,16 +1131,14 @@
       }
     }
 
-    // ترک‌های سقف
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-    ctx.lineWidth = 2;
     const seed = (o.x * 13 + o.y * 7) % 1000;
     const cr = mulberry32(seed);
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 2;
     for (let i = 0; i < 5; i++) {
       const sx = o.x + cr() * o.w;
       const sy = o.y + cr() * o.h;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
+      ctx.beginPath(); ctx.moveTo(sx, sy);
       let cx = sx, cy = sy;
       for (let j = 0; j < 4; j++) {
         cx += (cr() - 0.5) * 40;
@@ -985,8 +1147,6 @@
       }
       ctx.stroke();
     }
-
-    // لبه‌ی خراب (سوراخ‌ها)
     ctx.fillStyle = 'rgba(10,8,6,0.9)';
     const holes = 2 + (seed % 3);
     for (let i = 0; i < holes; i++) {
@@ -1008,7 +1168,6 @@
     ctx.strokeStyle = 'rgba(180,150,110,0.3)';
     ctx.lineWidth = 2;
     ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
-    // آجر
     ctx.strokeStyle = 'rgba(0,0,0,0.25)';
     ctx.lineWidth = 1;
     const horizontal = o.w > o.h;
@@ -1036,7 +1195,6 @@
     ctx.strokeStyle = 'rgba(180,150,110,0.35)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    // ترک
     ctx.strokeStyle = 'rgba(0,0,0,0.4)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1055,8 +1213,7 @@
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
       const r = o.r * (0.7 + ((i * 37) % 10) / 30);
-      const px = Math.cos(a) * r + 3;
-      const py = Math.sin(a) * r + 4;
+      const px = Math.cos(a) * r + 3, py = Math.sin(a) * r + 4;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.closePath(); ctx.fill();
@@ -1065,8 +1222,7 @@
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
       const r = o.r * (0.6 + ((i * 37) % 10) / 30);
-      const px = Math.cos(a) * r;
-      const py = Math.sin(a) * r;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.closePath(); ctx.fill();
@@ -1076,50 +1232,33 @@
     ctx.restore();
   }
 
-  // ===== رسم بشکه‌ها =====
   function drawBarrels() {
+    const halfW = W / 2 + 40, halfH = H / 2 + 40;
     for (const br of barrels) {
       if (!br.alive) continue;
-      if (br.x < camera.x - W / 2 - 40 || br.x > camera.x + W / 2 + 40) continue;
-      if (br.y < camera.y - H / 2 - 40 || br.y > camera.y + H / 2 + 40) continue;
-
-      // سایه
+      if (br.x < camera.x - halfW || br.x > camera.x + halfW) continue;
+      if (br.y < camera.y - halfH || br.y > camera.y + halfH) continue;
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath(); ctx.ellipse(br.x + 3, br.y + 5, br.r, br.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-
-      // بدنه
       const g = ctx.createRadialGradient(br.x - 6, br.y - 6, 3, br.x, br.y, br.r);
       g.addColorStop(0, '#ff7a4a');
       g.addColorStop(0.6, '#c03a1a');
       g.addColorStop(1, '#6a1a08');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(br.x, br.y, br.r, 0, Math.PI * 2); ctx.fill();
-
-      // نوارهای بشکه
       ctx.strokeStyle = 'rgba(20,10,5,0.6)';
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(br.x, br.y, br.r * 0.7, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(br.x, br.y, br.r * 0.35, 0, Math.PI * 2); ctx.stroke();
-
-      // علامت خطر
       ctx.fillStyle = '#ffd27a';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('☢', br.x, br.y);
-
-      // اگر در حال انفجار است
-      if (!br.alive && br.explodeTimer > 0) {
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(br.x, br.y, br.r + (0.05 - br.explodeTimer) * 200, 0, Math.PI * 2); ctx.stroke();
-      }
     }
   }
 
-  // ===== رسم سرباز =====
   function drawSoldier(s, isEnemy) {
     if (!s.alive) {
-      // جسد
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.angle);
@@ -1132,7 +1271,6 @@
     const r = s.r;
     const bob = Math.sin(s.walkPhase) * 2;
 
-    // سایه
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath(); ctx.ellipse(s.x + 2, s.y + 6, r * 0.95, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -1140,7 +1278,6 @@
     ctx.translate(s.x, s.y + bob);
     ctx.rotate(s.angle);
 
-    // پاها (انیمیشن راه‌رفتن)
     const legSwing = Math.sin(s.walkPhase) * 6;
     ctx.strokeStyle = '#2a2218';
     ctx.lineWidth = 6;
@@ -1150,7 +1287,6 @@
     ctx.moveTo(-4, 6); ctx.lineTo(-4 - legSwing, 14);
     ctx.stroke();
 
-    // بدن (جلیقه)
     const bodyGrad = ctx.createLinearGradient(-8, -10, 8, 10);
     bodyGrad.addColorStop(0, isEnemy ? '#7a3a2a' : '#3a5a6a');
     bodyGrad.addColorStop(1, isEnemy ? '#4a2018' : '#1a2e3a');
@@ -1162,7 +1298,6 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // بازوها (اسلحه)
     ctx.strokeStyle = '#2a2218';
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -1170,13 +1305,11 @@
     ctx.moveTo(2, 8); ctx.lineTo(14, 2);
     ctx.stroke();
 
-    // تفنگ
     ctx.fillStyle = '#1a1a1a';
     ctx.fillRect(10, -3, 22, 6);
     ctx.fillStyle = '#3a3a3a';
     ctx.fillRect(26, -4, 8, 8);
 
-    // کلاه‌خود
     const headGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, r * 0.6);
     headGrad.addColorStop(0, isEnemy ? '#9a5a3a' : '#5a8a9a');
     headGrad.addColorStop(1, isEnemy ? '#5a2a1a' : '#2a4a5a');
@@ -1186,11 +1319,9 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // چهره (شکاف کلاه‌خود)
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.beginPath(); ctx.arc(4, 0, r * 0.28, -0.6, 0.6); ctx.fill();
 
-    // فلاش دهانه‌ی تفنگ
     if (s.muzzleFlash > 0) {
       ctx.fillStyle = `rgba(255,210,120,${s.muzzleFlash})`;
       ctx.beginPath();
@@ -1204,13 +1335,11 @@
 
     ctx.restore();
 
-    // فلش قرمز وقتی آسیب می‌بیند
     if (s.hitFlash > 0) {
       ctx.fillStyle = `rgba(255,80,60,${s.hitFlash * 0.5})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, r + 4, 0, Math.PI * 2); ctx.fill();
     }
 
-    // نوار جان بالای سر (فقط حریف و بازیکن)
     if (s !== player) {
       const bw = 40, bh = 5;
       const bx = s.x - bw / 2, by = s.y - r - 14;
@@ -1218,8 +1347,6 @@
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = s.hp > 50 ? '#7aff9a' : (s.hp > 25 ? '#ffd27a' : '#ff5a3a');
       ctx.fillRect(bx, by, bw * (s.hp / s.maxHp), bh);
-
-      // نام
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.font = 'bold 12px Tahoma';
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -1227,7 +1354,6 @@
     }
   }
 
-  // ===== رسم گلوله‌ها =====
   function drawBullets() {
     for (const b of bullets) {
       ctx.strokeStyle = 'rgba(255,220,120,0.9)';
@@ -1251,7 +1377,6 @@
     }
   }
 
-  // ===== رسم ذرات و انفجارها =====
   function drawParticles() {
     for (const p of particles) {
       const alpha = Math.max(0, p.life / p.maxLife);
@@ -1260,7 +1385,6 @@
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-
     for (const ex of explosions) {
       const t = ex.life / ex.maxLife;
       const g = ctx.createRadialGradient(ex.x, ex.y, 0, ex.x, ex.y, ex.r);
@@ -1272,60 +1396,34 @@
     }
   }
 
-  function hexToRgba(hex, a) {
-    if (!hex || !hex.startsWith('#')) return hex || `rgba(255,180,60,${a})`;
-    let h = hex.slice(1);
-    if (h.length === 3) h = h.split('').map(c => c + c).join('');
-    const n = parseInt(h, 16);
-    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-  }
-
-  // ===== حداقل‌مپ =====
   function drawMinimap() {
-    mctx.clearRect(0, 0, 150, 150);
+    const size = minimap.width;
+    mctx.clearRect(0, 0, size, size);
     mctx.fillStyle = 'rgba(15,12,10,0.85)';
-    mctx.fillRect(0, 0, 150, 150);
+    mctx.fillRect(0, 0, size, size);
+    const scale = size / WORLD;
 
-    const scale = 150 / WORLD;
-
-    // ساختمان‌ها و دیوارها
     for (const o of obstacles) {
-      if (o.type === 'building' || o.type === 'wall') {
+      if (o.type === 'building' || o.type === 'wall' || o.type === 'pillar') {
         mctx.fillStyle = 'rgba(120,100,70,0.6)';
-        mctx.fillRect(o.x * scale, o.y * scale, o.w * scale, o.h * scale);
-      } else if (o.type === 'pillar') {
-        mctx.fillStyle = 'rgba(120,100,70,0.5)';
         mctx.fillRect(o.x * scale, o.y * scale, o.w * scale, o.h * scale);
       }
     }
-
-    // بشکه‌ها
     for (const br of barrels) {
       if (!br.alive) continue;
       mctx.fillStyle = '#ff5a3a';
-      mctx.beginPath();
-      mctx.arc(br.x * scale, br.y * scale, 2, 0, Math.PI * 2);
-      mctx.fill();
+      mctx.beginPath(); mctx.arc(br.x * scale, br.y * scale, 2, 0, Math.PI * 2); mctx.fill();
     }
-
-    // حریف
     if (enemyState && enemyState.alive) {
       mctx.fillStyle = '#ff8a6a';
-      mctx.beginPath();
-      mctx.arc(enemyState.x * scale, enemyState.y * scale, 4, 0, Math.PI * 2);
-      mctx.fill();
+      mctx.beginPath(); mctx.arc(enemyState.x * scale, enemyState.y * scale, 4, 0, Math.PI * 2); mctx.fill();
     }
-
-    // بازیکن
     if (player && player.alive) {
       mctx.fillStyle = '#7ad0ff';
       mctx.strokeStyle = '#fff';
       mctx.lineWidth = 1.5;
-      mctx.beginPath();
-      mctx.arc(player.x * scale, player.y * scale, 4, 0, Math.PI * 2);
+      mctx.beginPath(); mctx.arc(player.x * scale, player.y * scale, 4, 0, Math.PI * 2);
       mctx.fill(); mctx.stroke();
-
-      // جهت دید
       mctx.strokeStyle = 'rgba(125,249,255,0.6)';
       mctx.lineWidth = 1;
       mctx.beginPath();
@@ -1336,7 +1434,6 @@
     }
   }
 
-  // ===== HUD =====
   function updateHUD() {
     if (player) {
       document.getElementById('hpVal').textContent = Math.max(0, Math.round(player.hp));
@@ -1345,31 +1442,21 @@
       document.getElementById('killsVal').textContent = player.kills;
       document.getElementById('deathsVal').textContent = player.deaths;
     }
-
     const enemyEl = document.getElementById('enemyName');
     const enemyHp = document.getElementById('enemyHpVal');
     const enemyFill = document.getElementById('enemyHpFill');
-    if (enemyState && enemyState.alive) {
+    if (enemyState) {
       enemyEl.textContent = enemyState.name || 'حریف';
-      enemyHp.textContent = Math.max(0, Math.round(enemyState.hp));
-      enemyFill.style.width = Math.max(0, (enemyState.hp / 100) * 100) + '%';
+      enemyHp.textContent = enemyState.alive ? Math.max(0, Math.round(enemyState.hp)) : '💀';
+      enemyFill.style.width = enemyState.alive ? Math.max(0, (enemyState.hp / 100) * 100) + '%' : '0%';
     } else {
-      enemyEl.textContent = 'در انتظار...';
+      enemyEl.textContent = connected ? 'در انتظار...' : 'قطع';
       enemyHp.textContent = '—';
       enemyFill.style.width = '0%';
     }
-
-    const dot = document.getElementById('connDot');
-    if (enemyState && performance.now() - lastEnemySeen < 3000) {
-      dot.textContent = 'متصل';
-      dot.className = 'on';
-    } else {
-      dot.textContent = 'قطع';
-      dot.className = 'off';
-    }
   }
 
-  // ===== حلقه‌ی اصلی =====
+  // ===== حلقه اصلی =====
   let frameCount = 0, fpsTimer = 0;
 
   function loop(now) {
@@ -1380,37 +1467,25 @@
     if (paused) { requestAnimationFrame(loop); return; }
     gameTime += dt;
 
-    // به‌روزرسانی بازیکن
     if (player) player.update(dt);
-
-    // به‌روزرسانی حریف از شبکه
-    if (enemyState) {
-      // اگر حریف گلوله فرستاده، در enemyBullets پردازش شد
-      if (enemyState.alive && enemyState.angle !== undefined) {
-        // موقعیت حریف از شبکه می‌آید (بدون پیش‌بینی)
-      }
-    }
-
     updateBullets(dt);
     updateParticles(dt);
     updateCamera(dt);
 
-    // انتشار وضعیت محلی
-    if (player) {
-      const state = {
-        name: player.name,
+    // انتشار وضعیت
+    if (player && conn && conn.open) {
+      sendNet({
+        type: 'state',
+        id: myId, name: myName,
         x: player.x, y: player.y,
         angle: player.angle,
-        hp: player.hp,
-        alive: player.alive,
+        hp: player.hp, alive: player.alive,
         bullets: bullets.filter(b => b.owner === myId).map(b => ({
           x: b.x, y: b.y, vx: b.vx, vy: b.vy, damage: b.damage, r: b.r, life: b.life
         }))
-      };
-      publishLocal(state);
+      });
     }
 
-    // ===== رندر =====
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawGround();
 
@@ -1424,7 +1499,6 @@
     drawBullets();
     drawParticles();
 
-    // حریف
     if (enemyState && enemyState.alive) {
       const fakeEnemy = {
         x: enemyState.x, y: enemyState.y, r: 18,
@@ -1435,8 +1509,6 @@
       };
       drawSoldier(fakeEnemy, true);
     }
-
-    // بازیکن
     if (player) drawSoldier(player, false);
 
     ctx.restore();
@@ -1444,7 +1516,6 @@
     drawMinimap();
     updateHUD();
 
-    // پایان بازی؟ (فعلاً بی‌پایان با ریسپاون)
     frameCount++; fpsTimer += dt;
     if (fpsTimer >= 1) {
       document.getElementById('fps').textContent = `FPS: ${frameCount}`;
@@ -1454,11 +1525,10 @@
     requestAnimationFrame(loop);
   }
 
-  // ===== ورودی =====
+  // ===== ورودی دسکتاپ =====
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    if (k === 'w' || k === 'a' || k === 's' || k === 'd' ||
-        k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') {
+    if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) {
       keys[k] = true;
       e.preventDefault();
     }
@@ -1474,25 +1544,109 @@
     mouse.down = false;
   });
 
-  canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-  canvas.addEventListener('mousedown', e => { if (e.button === 0) mouse.down = true; });
+  canvas.addEventListener('mousemove', e => { if (!touchControlsActive) { mouse.x = e.clientX; mouse.y = e.clientY; } });
+  canvas.addEventListener('mousedown', e => { if (e.button === 0 && !touchControlsActive) mouse.down = true; });
   canvas.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  canvas.addEventListener('touchstart', e => {
-    if (e.touches.length) {
-      mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY;
-      mouse.down = true;
+  // ===== کنترل لمسی =====
+  function bindStick(stickEl, knobEl, onMove, onEnd) {
+    let active = false;
+    let centerX = 0, centerY = 0;
+    let touchId = null;
+
+    function start(e) {
+      const t = e.changedTouches ? e.changedTouches[0] : e;
+      touchId = t.identifier;
+      const rect = stickEl.getBoundingClientRect();
+      centerX = rect.left + rect.width / 2;
+      centerY = rect.top + rect.height / 2;
+      active = true;
+      e.preventDefault();
+      move(e);
     }
+    function move(e) {
+      if (!active) return;
+      let t = e;
+      if (e.changedTouches) {
+        for (const tt of e.changedTouches) {
+          if (tt.identifier === touchId) { t = tt; break; }
+        }
+      }
+      const dx = t.clientX - centerX;
+      const dy = t.clientY - centerY;
+      const maxR = stickEl.clientWidth / 2 - 10;
+      const len = Math.hypot(dx, dy);
+      let nx = dx, ny = dy;
+      if (len > maxR) { nx = dx / len * maxR; ny = dy / len * maxR; }
+      knobEl.style.transform = `translate(calc(-50% + ${nx}px), calc(-50% + ${ny}px))`;
+      onMove(nx / maxR, ny / maxR);
+      e.preventDefault();
+    }
+    function end(e) {
+      if (!active) return;
+      active = false;
+      knobEl.style.transform = 'translate(-50%, -50%)';
+      onEnd();
+      e.preventDefault();
+    }
+
+    stickEl.addEventListener('touchstart', start, { passive: false });
+    stickEl.addEventListener('touchmove', move, { passive: false });
+    stickEl.addEventListener('touchend', end, { passive: false });
+    stickEl.addEventListener('touchcancel', end, { passive: false });
+  }
+
+  bindStick(
+    document.getElementById('moveStick'),
+    document.getElementById('moveKnob'),
+    (nx, ny) => { moveVec.x = nx; moveVec.y = ny; },
+    () => { moveVec.x = 0; moveVec.y = 0; }
+  );
+
+  bindStick(
+    document.getElementById('aimStick'),
+    document.getElementById('aimKnob'),
+    (nx, ny) => {
+      if (Math.hypot(nx, ny) > 0.15) aimAngle = Math.atan2(ny, nx);
+    },
+    () => {}
+  );
+
+  const fireBtn = document.getElementById('fireBtn');
+  fireBtn.addEventListener('touchstart', e => { fireHeld = true; e.preventDefault(); }, { passive: false });
+  fireBtn.addEventListener('touchend', e => { fireHeld = false; e.preventDefault(); }, { passive: false });
+  fireBtn.addEventListener('touchcancel', e => { fireHeld = false; e.preventDefault(); }, { passive: false });
+  fireBtn.addEventListener('mousedown', e => { fireHeld = true; e.preventDefault(); });
+  fireBtn.addEventListener('mouseup', e => { fireHeld = false; e.preventDefault(); });
+
+  const reloadBtn = document.getElementById('reloadBtn');
+  reloadBtn.addEventListener('touchstart', e => {
+    if (player && player.alive) player.startReload();
     e.preventDefault();
   }, { passive: false });
-  canvas.addEventListener('touchmove', e => {
-    if (e.touches.length) {
-      mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY;
-    }
+  reloadBtn.addEventListener('click', e => {
+    if (player && player.alive) player.startReload();
     e.preventDefault();
-  }, { passive: false });
-  canvas.addEventListener('touchend', e => { mouse.down = false; });
+  });
+
+  // ===== رویدادهای UI =====
+  document.getElementById('createRoomBtn').addEventListener('click', createRoom);
+  document.getElementById('joinRoomBtn').addEventListener('click', joinRoom);
+  document.getElementById('joinConfirmBtn').addEventListener('click', confirmJoin);
+  document.getElementById('joinCodeInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') confirmJoin();
+  });
+  document.getElementById('cancelLobbyBtn').addEventListener('click', () => {
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    conn = null; enemyConn = null; connected = false; isHost = false;
+    document.getElementById('lobbyScreen').style.display = 'none';
+    document.getElementById('startScreen').style.display = 'flex';
+  });
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    document.getElementById('endScreen').style.display = 'none';
+    startGame();
+  });
 
   window.addEventListener('resize', () => {
     W = window.innerWidth; H = window.innerHeight;
@@ -1504,19 +1658,11 @@
     lastTime = performance.now();
   });
 
-  // ===== دکمه‌ها =====
-  document.getElementById('startBtn').addEventListener('click', startGame);
-  document.getElementById('restartBtn').addEventListener('click', startGame);
-  document.getElementById('nameInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') startGame();
-  });
-
-  // ===== پیش‌نمایش پس‌زمینه =====
+  // ===== پیش‌نمایش =====
   function previewLoop() {
     if (running) return;
     ctx.fillStyle = '#0d0b0a';
     ctx.fillRect(0, 0, W, H);
-    // ذرات گرد و غبار
     for (let i = 0; i < 60; i++) {
       const x = (i * 137.5 + performance.now() * 0.02) % W;
       const y = (i * 73.3 + Math.sin(performance.now() * 0.001 + i) * 20) % H;
@@ -1527,13 +1673,10 @@
   }
   previewLoop();
 
-  // ===== پاکسازی خروج =====
+  // ===== پاکسازی =====
   window.addEventListener('beforeunload', () => {
-    try {
-      const data = JSON.parse(localStorage.getItem(NET_KEY) || '{}');
-      delete data[myId];
-      localStorage.setItem(NET_KEY, JSON.stringify(data));
-    } catch (e) {}
+    try { if (conn) conn.close(); } catch (e) {}
+    try { if (peer) peer.destroy(); } catch (e) {}
   });
 })();
 </script>
