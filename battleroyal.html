@@ -8,34 +8,33 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body {
-    background:#0d0b0a; overflow:hidden;
+    background:#241e18; overflow:hidden;
     font-family:'Segoe UI', Tahoma, sans-serif; color:#e8e0d0;
     height:100vh; width:100vw; user-select:none;
     touch-action:none;
   }
   #gameCanvas { display:block; width:100vw; height:100vh; touch-action:none; }
 
-  /* ===== HUD ===== */
   .hud {
     position:fixed; top:10px; right:10px;
-    background:rgba(20,16,14,.82); border:1px solid #5a4a3a;
+    background:rgba(30,24,18,.82); border:1px solid #6a5a4a;
     border-radius:10px; padding:8px 12px;
     backdrop-filter:blur(6px); font-size:12px; line-height:1.7;
     pointer-events:none; z-index:10;
-    box-shadow:0 0 18px rgba(180,120,60,.18);
+    box-shadow:0 0 18px rgba(200,140,70,.2);
   }
-  .hud .lbl { color:#a89070; }
+  .hud .lbl { color:#c0a880; }
   .hud .val { color:#ffd27a; font-weight:bold; }
   .hud .hpval { color:#ff6b5a; font-weight:bold; }
   .hud .ammo { color:#7ad0ff; font-weight:bold; }
 
   #enemyHud {
     position:fixed; top:10px; left:10px;
-    background:rgba(20,16,14,.82); border:1px solid #5a4a3a;
+    background:rgba(30,24,18,.82); border:1px solid #6a5a4a;
     border-radius:10px; padding:8px 12px;
     backdrop-filter:blur(6px); font-size:12px; line-height:1.7;
     pointer-events:none; z-index:10; min-width:150px;
-    box-shadow:0 0 18px rgba(180,120,60,.18);
+    box-shadow:0 0 18px rgba(200,140,70,.2);
   }
   #enemyHud .name { color:#ff8a6a; font-weight:bold; }
   #enemyHud .hpbar {
@@ -53,17 +52,16 @@
     z-index:10; pointer-events:none;
   }
   .kf-item {
-    background:rgba(20,16,14,.85); border:1px solid #6a4a3a;
+    background:rgba(30,24,18,.85); border:1px solid #7a5a4a;
     border-radius:6px; padding:4px 10px; font-size:11px;
     color:#ffd27a; animation:kfIn .25s ease-out;
   }
   @keyframes kfIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
 
-  /* ===== Start / Lobby / End ===== */
   #startScreen, #lobbyScreen, #endScreen {
     position:fixed; inset:0; display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center;
-    background:radial-gradient(ellipse at center, rgba(40,28,20,.94) 0%, rgba(8,6,5,.98) 100%);
+    background:radial-gradient(ellipse at center, rgba(60,45,30,.95) 0%, rgba(15,12,9,.98) 100%);
     z-index:100; padding:20px; overflow-y:auto;
   }
   #lobbyScreen, #endScreen { display:none; }
@@ -76,12 +74,12 @@
     filter:drop-shadow(0 0 18px rgba(255,140,60,.35));
   }
   @keyframes shimmer { to { background-position:300% 0; } }
-  .subtitle { color:#b8a890; margin-bottom:16px; max-width:520px; line-height:1.7; font-size:13px; }
-  .rules { color:#c8b8a0; margin:2px 0; font-size:12px; }
+  .subtitle { color:#c8b8a0; margin-bottom:16px; max-width:520px; line-height:1.7; font-size:13px; }
+  .rules { color:#d8c8b0; margin:2px 0; font-size:12px; }
   .rules b { color:#ffd27a; }
 
   .field {
-    background:rgba(255,255,255,.06); border:2px solid #5a4a3a;
+    background:rgba(255,255,255,.08); border:2px solid #6a5a4a;
     border-radius:10px; padding:10px 14px; color:#fff;
     font-size:15px; text-align:center; margin:8px 0;
     width:min(280px, 82vw); outline:none; font-family:inherit;
@@ -125,27 +123,27 @@
     font-family:'Courier New', monospace;
   }
   .statusLine {
-    font-size:13px; color:#b8a890; margin:8px 0;
+    font-size:13px; color:#c8b8a0; margin:8px 0;
     padding:6px 14px; border-radius:8px;
     background:rgba(0,0,0,.3); min-height:30px;
   }
-  .statusLine.waiting { color:#ffd27a; border:1px solid #5a4a3a; }
+  .statusLine.waiting { color:#ffd27a; border:1px solid #6a5a4a; }
   .statusLine.connected { color:#7aff9a; border:1px solid #3a7a4a; }
   .statusLine.error { color:#ff6b5a; border:1px solid #7a3a3a; }
 
-  .fps { position:fixed; bottom:8px; right:10px; color:#5a4a3a; font-size:10px; z-index:10; }
+  .fps { position:fixed; bottom:8px; right:10px; color:#6a5a4a; font-size:10px; z-index:10; }
 
   #minimap {
     position:fixed; bottom:10px; left:10px;
     width:110px; height:110px;
-    background:rgba(15,12,10,.75);
-    border:1px solid #5a4a3a; border-radius:8px;
-    z-index:10; box-shadow:0 0 16px rgba(180,120,60,.18);
+    background:rgba(20,16,12,.78);
+    border:1px solid #6a5a4a; border-radius:8px;
+    z-index:10; box-shadow:0 0 16px rgba(200,140,70,.2);
   }
 
   #toast {
     position:fixed; top:60px; left:50%; transform:translateX(-50%);
-    background:rgba(20,16,14,.92); border:1px solid #ff8a3a;
+    background:rgba(30,24,18,.92); border:1px solid #ff8a3a;
     border-radius:8px; padding:8px 16px; font-size:13px;
     color:#ffd27a; z-index:30; display:none;
     box-shadow:0 0 16px rgba(255,138,58,.3);
@@ -162,7 +160,7 @@
   .stick {
     position:absolute; width:120px; height:120px;
     border-radius:50%;
-    background:rgba(20,16,14,.35);
+    background:rgba(30,24,18,.35);
     border:2px solid rgba(255,176,58,.4);
     pointer-events:auto; touch-action:none;
   }
@@ -175,29 +173,34 @@
     box-shadow:0 0 14px rgba(255,140,60,.5);
     transition:transform .05s linear;
   }
-  #moveStick { bottom:20px; left:20px; }
-  #aimStick { bottom:20px; right:20px; }
+  /* جوی‌استیک‌ها پایین‌تر */
+  #moveStick { bottom:15px; left:15px; }
+  #aimStick { bottom:15px; right:15px; }
   #aimStick .knob { background:rgba(255,100,80,.55); border-color:rgba(255,150,120,.85); }
 
   .actionBtn {
     position:absolute; border-radius:50%;
     background:rgba(200,90,40,.55);
     border:2px solid rgba(255,176,58,.85);
-    color:#fff; font-weight:bold; font-size:16px;
+    color:#fff; font-weight:bold; font-size:15px;
     pointer-events:auto; touch-action:none;
     display:flex; align-items:center; justify-content:center;
     box-shadow:0 0 18px rgba(255,140,60,.5);
     font-family:inherit;
   }
   .actionBtn:active { background:rgba(255,140,60,.85); transform:scale(.95); }
-  #fireBtn { bottom:150px; right:30px; width:80px; height:80px; font-size:14px; }
-  #reloadBtn { bottom:160px; right:130px; width:60px; height:60px; font-size:12px; background:rgba(60,100,140,.55); border-color:rgba(120,200,255,.85); }
+  /* دکمه‌ها بالاتر از جوی‌استیک */
+  #fireBtn { bottom:200px; right:22px; width:82px; height:82px; font-size:14px; }
+  #reloadBtn { bottom:210px; right:120px; width:62px; height:62px; font-size:12px; background:rgba(60,100,140,.55); border-color:rgba(120,200,255,.85); }
 
-  /* کوچک‌تر کردن HUD در موبایل */
   @media (max-width: 600px) {
     .hud { font-size:11px; padding:6px 10px; }
     #enemyHud { font-size:11px; padding:6px 10px; min-width:130px; }
     #minimap { width:90px; height:90px; }
+    .stick { width:105px; height:105px; }
+    .stick .knob { width:46px; height:46px; }
+    #fireBtn { bottom:175px; right:18px; width:72px; height:72px; }
+    #reloadBtn { bottom:185px; right:100px; width:56px; height:56px; }
   }
 </style>
 </head>
@@ -223,7 +226,6 @@
 <div class="fps" id="fps"></div>
 <div id="toast"></div>
 
-<!-- ===== Touch Controls ===== -->
 <div id="touchControls">
   <div class="stick" id="moveStick"><div class="knob" id="moveKnob"></div></div>
   <div class="stick" id="aimStick"><div class="knob" id="aimKnob"></div></div>
@@ -231,7 +233,6 @@
   <button class="actionBtn" id="reloadBtn">R</button>
 </div>
 
-<!-- ===== Start Screen ===== -->
 <div id="startScreen">
   <h1>نبرد در شهر خرابه</h1>
   <p class="subtitle">دو سرباز در ویرانه‌های یک شهر متروکه. آنلاین، واقعی، با کد اتاق.</p>
@@ -246,7 +247,6 @@
   <div class="badge">اتصال آنلاین واقعی با PeerJS</div>
 </div>
 
-<!-- ===== Lobby Screen ===== -->
 <div id="lobbyScreen">
   <h1 id="lobbyTitle">اتاق</h1>
   <div id="roomCodeBlock" style="display:none;">
@@ -254,6 +254,288 @@
     <div id="roomCode">----</div>
     <p class="rules">دوستت باید دکمه «ورود به اتاق» را بزند و این کد را وارد کند.</p>
   </div>
+  <div id="joinCodeBlock" style="display:none;">
+    <p class="subtitle">کد ۴ رقمی اتاق را وارد کن:</p>
+    <input type="text" id="joinCodeInput" class="field codeInput" maxlength="4" inputmode="numeric" placeholder="----">
+    <div class="btnRow">
+      <button class="btn" id="joinConfirmBtn">اتصال</button>
+    </div>
+  </div>
+  <div class="statusLine waiting" id="lobbyStatus">در حال آماده‌سازی...</div>
+  <div class="btnRow">
+    <button class="btn small secondary" id="cancelLobbyBtn">بازگشت</button>
+  </div>
+</div>
+
+<div id="endScreen">
+  <h1 id="endTitle">نبرد تمام شد</h1>
+  <div id="endStats"></div>
+  <button class="btn" id="restartBtn">دوباره بجنگ</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const minimap = document.getElementById('minimap');
+  const mctx = minimap.getContext('2d');
+
+  let W = window.innerWidth, H = window.innerHeight;
+  canvas.width = W; canvas.height = H;
+
+  // ===== جهان بزرگ‌تر =====
+  const WORLD = 3200;
+  const CENTER = WORLD / 2;
+  const PEER_PREFIX = 'ruined-city-';
+
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  let touchControlsActive = false;
+
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashCode(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  let MAP_SEED = 0;
+  let rng = mulberry32(1);
+
+  let obstacles = [];
+  let barrels = [];
+  let spawnPoints = [];
+  let streets = []; // خیابان‌های زاویه‌دار
+  let puddles = []; // لکه‌های بصری
+
+  function generateMap(seed) {
+    rng = mulberry32(seed);
+    obstacles = [];
+    barrels = [];
+    streets = [];
+    puddles = [];
+    spawnPoints = [
+      { x: 260, y: 260 },
+      { x: WORLD - 260, y: WORLD - 260 },
+      { x: WORLD - 260, y: 260 },
+      { x: 260, y: WORLD - 260 }
+    ];
+
+    // ===== خیابان‌های زاویه‌دار تصادفی (مشترک برای هر دو بازیکن) =====
+    for (let i = 0; i < 5; i++) {
+      const cx = 400 + rng() * (WORLD - 800);
+      const cy = 400 + rng() * (WORLD - 800);
+      const angle = (15 + rng() * 60) * (Math.PI / 180) * (rng() < 0.5 ? 1 : -1);
+      const len = 700 + rng() * 900;
+      const width = 90 + rng() * 60;
+      streets.push({ cx, cy, angle, len, width });
+    }
+
+    // ===== لکه‌های بصری =====
+    for (let i = 0; i < 30; i++) {
+      puddles.push({
+        x: 100 + rng() * (WORLD - 200),
+        y: 100 + rng() * (WORLD - 200),
+        r: 20 + rng() * 55,
+        rot: rng() * Math.PI,
+        sx: 0.5 + rng() * 0.8
+      });
+    }
+
+    // ===== ساختمان‌های متنوع =====
+    const buildings = [
+      // مستطیل‌های بزرگ
+      { x: 350,  y: 350,  w: 520, h: 420, style: 'ruin' },
+      { x: 1250, y: 300,  w: 460, h: 520, style: 'ruin' },
+      { x: 2150, y: 380,  w: 560, h: 380, style: 'ruin' },
+      { x: 330,  y: 1200, w: 380, h: 560, style: 'ruin' },
+      { x: 1100, y: 1200, w: 620, h: 440, style: 'ruin' },
+      { x: 2250, y: 1150, w: 420, h: 520, style: 'ruin' },
+      { x: 400,  y: 2150, w: 540, h: 400, style: 'ruin' },
+      { x: 1250, y: 2050, w: 460, h: 520, style: 'ruin' },
+      { x: 2150, y: 2150, w: 560, h: 380, style: 'ruin' },
+      // L-شکل (دو مستطیل چسبیده)
+      { x: 820,  y: 820,  w: 260, h: 180, style: 'ruin' },
+      { x: 820,  y: 1000, w: 140, h: 260, style: 'ruin' },
+      { x: 1800, y: 820,  w: 180, h: 260, style: 'ruin' },
+      { x: 1800, y: 1080, w: 260, h: 140, style: 'ruin' },
+      { x: 820,  y: 1750, w: 180, h: 260, style: 'ruin' },
+      { x: 1000, y: 1870, w: 260, h: 140, style: 'ruin' },
+      // ساختمان با حیاط داخلی (دو مستطیل با فاصله)
+      { x: 1900, y: 1600, w: 180, h: 320, style: 'ruin' },
+      { x: 2200, y: 1600, w: 180, h: 320, style: 'ruin' },
+      { x: 2080, y: 1600, w: 120, h: 120, style: 'ruin' }
+    ];
+    buildings.forEach(b => obstacles.push({ ...b, type: 'building' }));
+
+    // ===== دیوارهای شکسته (افقی/عمودی) =====
+    const walls = [
+      { x: 960,  y: 700,  w: 30, h: 260 },
+      { x: 960,  y: 700,  w: 280, h: 30 },
+      { x: 1850, y: 700,  w: 30, h: 280 },
+      { x: 1850, y: 700,  w: 240, h: 30 },
+      { x: 900,  y: 1750, w: 320, h: 30 },
+      { x: 1190, y: 1750, w: 30, h: 240 },
+      { x: 2000, y: 1750, w: 30, h: 260 },
+      { x: 2000, y: 1750, w: 280, h: 30 },
+      { x: 1450, y: 700,  w: 30, h: 220 },
+      { x: 1450, y: 1500, w: 30, h: 220 }
+    ];
+    walls.forEach(w => obstacles.push({ ...w, type: 'wall' }));
+
+    // ===== دیوارهای زاویه‌دار (مورب) =====
+    const angledWalls = [
+      { x: 1100, y: 900,  w: 200, h: 30, angle: 0.6 },
+      { x: 1650, y: 1000, w: 200, h: 30, angle: -0.5 },
+      { x: 700,  y: 1600, w: 220, h: 30, angle: 0.45 },
+      { x: 2000, y: 1950, w: 220, h: 30, angle: -0.7 },
+      { x: 1500, y: 2300, w: 240, h: 30, angle: 0.3 }
+    ];
+    angledWalls.forEach(w => obstacles.push({ ...w, type: 'angledWall' }));
+
+    // ===== ماشین‌های خرابه =====
+    const cars = [
+      { x: 900,  y: 1450, w: 90, h: 46, angle: 0.2 },
+      { x: 1600, y: 1350, w: 90, h: 46, angle: -0.4 },
+      { x: 1250, y: 1850, w: 90, h: 46, angle: 0.1 },
+      { x: 2050, y: 850,  w: 90, h: 46, angle: -0.2 },
+      { x: 600,  y: 1950, w: 90, h: 46, angle: 0.35 },
+      { x: 1750, y: 2200, w: 90, h: 46, angle: -0.15 }
+    ];
+    cars.forEach(c => obstacles.push({ ...c, type: 'car', angle: c.angle }));
+
+    // ===== ستون‌های فلزی =====
+    for (let i = 0; i < 16; i++) {
+      const x = 250 + rng() * (WORLD - 500);
+      const y = 250 + rng() * (WORLD - 500);
+      let inside = false;
+      for (const o of obstacles) {
+        if (o.type === 'building' && x > o.x - 40 && x < o.x + o.w + 40 && y > o.y - 40 && y < o.y + o.h + 40) {
+          inside = true; break;
+        }
+      }
+      if (inside) continue;
+      obstacles.push({ x, y, w: 44, h: 44, type: 'pillar' });
+    }
+
+    // ===== تیرهای چوبی افتاده =====
+    for (let i = 0; i < 10; i++) {
+      const x = 200 + rng() * (WORLD - 400);
+      const y = 200 + rng() * (WORLD - 400);
+      let inside = false;
+      for (const o of obstacles) {
+        if (o.type === 'building' && x > o.x - 60 && x < o.x + o.w + 60 && y > o.y - 60 && y < o.y + o.h + 60) {
+          inside = true; break;
+        }
+      }
+      if (inside) continue;
+      obstacles.push({ x, y, w: 120, h: 16, angle: rng() * Math.PI, type: 'beam' });
+    }
+
+    // ===== آوارها =====
+    for (let i = 0; i < 30; i++) {
+      const x = 150 + rng() * (WORLD - 300);
+      const y = 150 + rng() * (WORLD - 300);
+      let inside = false;
+      for (const o of obstacles) {
+        if (o.type === 'building' && x > o.x - 50 && x < o.x + o.w + 50 && y > o.y - 50 && y < o.y + o.h + 50) {
+          inside = true; break;
+        }
+      }
+      if (inside) continue;
+      const r = 18 + rng() * 28;
+      obstacles.push({ x, y, w: r * 2, h: r * 2, r, type: 'rubble', rot: rng() * Math.PI });
+    }
+
+    // ===== بشکه‌های انفجاری =====
+    const barrelSpots = [
+      { x: 960, y: 640 }, { x: 1460, y: 760 }, { x: 1880, y: 1180 },
+      { x: 900, y: 1720 }, { x: 2100, y: 1860 }, { x: 1300, y: 1300 },
+      { x: 1700, y: 1300 }, { x: 620, y: 1060 }, { x: 2400, y: 980 },
+      { x: 1350, y: 2300 }, { x: 600, y: 2300 }, { x: 2500, y: 2300 }
+    ];
+    barrelSpots.forEach(s => {
+      barrels.push({ x: s.x, y: s.y, r: 16, hp: 30, alive: true, explodeTimer: 0 });
+    });
+  }
+
+  // ===== برخورد =====
+  function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+    const nx = Math.max(rx, Math.min(cx, rx + rw));
+    const ny = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - nx, dy = cy - ny;
+    return dx * dx + dy * dy < cr * cr;
+  }
+
+  // برخورد با مستطیل چرخیده (برای دیوار مورب، ماشین، تیر)
+  function circleRotatedRectCollide(cx, cy, cr, rx, ry, rw, rh, angle) {
+    const cxx = rx + rw / 2, cyy = ry + rh / 2;
+    const dx = cx - cxx, dy = cy - cyy;
+    const cos = Math.cos(-angle), sin = Math.sin(-angle);
+    const lx = dx * cos - dy * sin;
+    const ly = dx * sin + dy * cos;
+    return circleRectCollide(lx, ly, cr, -rw / 2, -rh / 2, rw, rh);
+  }
+
+  function collidesAt(ent, x, y) {
+    for (const o of obstacles) {
+      if (o.type === 'rubble') {
+        if (circleRectCollide(x, y, ent.r, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2)) return true;
+      } else if (o.type === 'angledWall' || o.type === 'car' || o.type === 'beam') {
+        if (circleRotatedRectCollide(x, y, ent.r, o.x, o.y, o.w, o.h, o.angle || 0)) return true;
+      } else if (o.type === 'pillar') {
+        const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+        if (Math.hypot(x - cx, y - cy) < ent.r + o.w / 2) return true;
+      } else {
+        if (circleRectCollide(x, y, ent.r, o.x, o.y, o.w, o.h)) return true;
+      }
+    }
+    return false;
+  }
+
+  function moveWithCollision(ent, dx, dy) {
+    const nx = ent.x + dx;
+    if (!collidesAt(ent, nx, ent.y)) ent.x = nx;
+    const ny = ent.y + dy;
+    if (!collidesAt(ent, ent.x, ny)) ent.y = ny;
+    ent.x = Math.max(ent.r, Math.min(WORLD - ent.r, ent.x));
+    ent.y = Math.max(ent.r, Math.min(WORLD - ent.r, ent.y));
+  }
+
+  // ===== شبکه =====
+  let peer = null;
+  let conn = null;
+  let isHost = false;
+  let roomCode = null;
+  let myId = 'p_' + Math.random().toString(36).slice(2, 10);
+  let myName = 'سرباز';
+  let enemyState = null;
+  let enemyConn = null;
+  let lastEnemySeen = 0;
+  let connected = false;
+
+  function setLobbyStatus(msg, cls) {
+    const el = document.getElementById('lobbyStatus');
+    el.textContent = msg;
+    el.className = 'statusLine ' + (cls || 'waiting');
+  }
+
+  function showToast(msg, color) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    eiv>
   <div id="joinCodeBlock" style="display:none;">
     <p class="subtitle">کد ۴ رقمی اتاق را وارد کن:</p>
     <input type="text" id="joinCodeInput" class="field codeInput" maxlength="4" inputmode="numeric" placeholder="----">
